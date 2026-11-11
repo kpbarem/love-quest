@@ -1,0 +1,149 @@
+
+.wyr-online-languages {
+    display: flex;
+    gap: 6px;
+}
+
+.wyr-online-languages button {
+    padding: 8px 13px;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+    background: white;
+    color: #172033;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.wyr-online-languages button.active {
+    background: #172033;
+    color: white;
+}
+
+.wyr-online-score {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 25px 0;
+    padding: 16px;
+    background: #f7f9fb;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.wyr-online-category {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 25px 0;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.wyr-online-category select {
+    padding: 13px;
+    border: 1px solid #dce2e9;
+    border-radius: 10px;
+    background: white;
+    color: #172033;
+    font: inherit;
+}
+
+.wyr-online-question {
+    margin-top: 30px;
+}
+
+.wyr-online-question h2 {
+    font-size: 23px;
+}
+
+.wyr-online-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.wyr-online-choice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 20px;
+    border: 2px solid #e2e8f0;
+    border-radius: 15px;
+    background: white;
+    color: #172033;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+}
+
+.wyr-online-choice:hover:not(:disabled) {
+    border-color: #cc3047;
+    background: #fff5f6;
+}
+
+.wyr-online-choice:disabled {
+    cursor: default;
+    opacity: .7;
+}
+
+.wyr-online-choice strong {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #fce8eb;
+    color: #bf2942;
+    font-size: 17px;
+}
+
+.wyr-online-or {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.wyr-online-hint {
+    font-size: 12px !important;
+    color: #b45309 !important;
+}
+
+.wyr-online-reveal {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.wyr-online-results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 25px 0;
+}
+
+.wyr-online-results > div {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 10px;
+    background: #f7f9fb;
+    border-radius: 14px;
+}
+
+.wyr-online-results span {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 900;
+}
+
+.wyr-online-results strong {
+    font-size: 34px;
+    color: #bf2942;
+}

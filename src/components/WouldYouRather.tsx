@@ -387,6 +387,15 @@ export default function WouldYouRather() {
                 <section className="wyr-intro">
                     <h1>{t.title}</h1>
                     <p>{t.subtitle}</p>
+
+                    <Link
+                        to="/would-you-rather/online"
+                        className="wyr-online-link"
+                    >
+                        🌐 {language === "ru"
+                            ? "Играть вместе онлайн"
+                            : "Play Together Online"}
+                    </Link>
                 </section>
                 <section className="wyr-categories" aria-label="Question categories">
                     {categories.map(c => (

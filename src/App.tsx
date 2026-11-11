@@ -7,6 +7,7 @@ import WouldYouRather from "./components/WouldYouRather";
 import KevandraArcade from "./components/KevandraArcade";
 import Wavelength from "./components/Wavelength";
 import WavelengthOnline from "./components/WavelengthOnline";
+import WouldYouRatherOnline from "./components/WouldYouRatherOnline";
 
 export default function App() {
     return (
@@ -21,6 +22,14 @@ export default function App() {
             <Route path="/wavelength" element={<Wavelength />} />
             <Route path="/wavelength/online" element={<WavelengthOnline />} />
             <Route path="/wavelength/room/:roomId" element={<WavelengthOnline />} />
+            <Route
+                path="/would-you-rather/online"
+                element={<WouldYouRatherOnline />}
+            />
+            <Route
+                path="/would-you-rather/room/:roomId"
+                element={<WouldYouRatherOnline />}
+            />
         </Routes>
     );
 }

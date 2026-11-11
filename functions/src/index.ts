@@ -523,3 +523,14 @@ export {
     submitWavelengthGuess,
     nextWavelengthRound,
 } from "./wavelengthGame";
+
+
+export {
+    createWouldYouRatherRoom,
+    joinWouldYouRatherRoom,
+} from "./wouldYouRatherRooms";
+
+export {
+    nextWouldYouRatherRound,
+    submitWouldYouRatherAnswer,
+} from "./wouldYouRatherGame";
