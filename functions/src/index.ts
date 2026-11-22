@@ -534,3 +534,7 @@ export {
     nextWouldYouRatherRound,
     submitWouldYouRatherAnswer,
 } from "./wouldYouRatherGame";
+
+
+export { deleteScrapbookBook } from "./deleteScrapbookBook";
+

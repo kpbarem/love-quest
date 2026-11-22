@@ -9,11 +9,13 @@ import {
     getPages,
     updateBook,
     updatePage,
+    deleteBook,
     uploadScrapbookFile,
     type ScrapbookBook,
     type ScrapbookPage,
     type ScrapbookElement,
 } from "../lib/scrapbook";
+import { ensureAnonymousAuth } from "../lib/firebase";
 
 
 
@@ -29,6 +31,25 @@ export default function DigitalScrapbook() {
     const { bookId } = useParams<{ bookId: string }>();
     const [isEditing, setIsEditing] = useState(!bookId);
     const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+    const [bookToDelete, setBookToDelete] =
+        useState<ScrapbookBook | null>(null);
+
+    useEffect(() => {
+        ensureAnonymousAuth()
+            .then((user) => {
+                console.log("MY FIREBASE UID:", user.uid);
+            })
+            .catch(console.error);
+    }, []);
+
+    const [deleteConfirmation, setDeleteConfirmation] =
+        useState("");
+
+    const [deleteError, setDeleteError] =
+        useState("");
+
+    const [isDeletingBook, setIsDeletingBook] =
+        useState(false);
 
     const selectedBook = books.find((book) => book.id === selectedBookId);
     const page = pages[currentPage];
@@ -68,6 +89,60 @@ export default function DigitalScrapbook() {
         setBooks(loadedBooks);
         setSelectedBookId(bookId);
         setNewBookTitle("Our New Book");
+    }
+
+    function openDeleteConfirmation(book: ScrapbookBook) {
+        setBookToDelete(book);
+        setDeleteConfirmation("");
+        setDeleteError("");
+    }
+
+    function closeDeleteConfirmation() {
+        if (isDeletingBook) return;
+
+        setBookToDelete(null);
+        setDeleteConfirmation("");
+        setDeleteError("");
+    }
+
+    async function handleDeleteBook() {
+        if (
+            !bookToDelete ||
+            isDeletingBook ||
+            deleteConfirmation !== bookToDelete.title
+        ) {
+            return;
+        }
+
+        setIsDeletingBook(true);
+        setDeleteError("");
+
+        try {
+            await deleteBook(
+                bookToDelete.id,
+                bookToDelete.title
+            );
+
+            const remainingBooks = books.filter(
+                (book) => book.id !== bookToDelete.id
+            );
+
+            setBooks(remainingBooks);
+            setPages([]);
+            setCurrentPage(0);
+            setSelectedBookId(remainingBooks[0]?.id ?? "");
+
+            setBookToDelete(null);
+            setDeleteConfirmation("");
+        } catch (error) {
+            console.error("Could not delete book:", error);
+
+            setDeleteError(
+                "The book could not be deleted. Please check your permissions and try again."
+            );
+        } finally {
+            setIsDeletingBook(false);
+        }
     }
 
     // async function handleSaveBookTitle(title: string) {
@@ -301,11 +376,24 @@ export default function DigitalScrapbook() {
                                                 </h2>
                                             )}
                                         </div>
-
                                         {isEditing && (
-                                            <button onClick={handleAddPage} className="scrapbook-soft-button">
-                                                + Add Page
-                                            </button>
+                                            <div className="flex flex-wrap gap-2">
+                                                <button
+                                                    onClick={handleAddPage}
+                                                    className="scrapbook-soft-button"
+                                                >
+                                                    + Add Page
+                                                </button>
+
+                                                <button
+                                                    onClick={() =>
+                                                        openDeleteConfirmation(selectedBook)
+                                                    }
+                                                    className="scrapbook-soft-button scrapbook-book-delete-button"
+                                                >
+                                                    Delete Book
+                                                </button>
+                                            </div>
                                         )}
                                         <button
                                             onClick={() => setIsEditing((value) => !value)}
@@ -529,6 +617,76 @@ export default function DigitalScrapbook() {
                     </div>
                 </section>
             </div>
+            {bookToDelete && (
+                <div className="scrapbook-delete-overlay">
+                    <div
+                        className="scrapbook-delete-dialog"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="scrapbook-delete-title"
+                    >
+                        <h2 id="scrapbook-delete-title">
+                            Delete scrapbook?
+                        </h2>
+
+                        <p>
+                            Are you sure you want to permanently delete
+                            <strong> {bookToDelete.title}</strong>?
+                        </p>
+
+                        <p>
+                            All pages and uploaded media in this book
+                            will be deleted. This cannot be undone.
+                        </p>
+
+                        <label htmlFor="scrapbook-confirm-title">
+                            Type <strong>{bookToDelete.title}</strong> to confirm:
+                        </label>
+
+                        <input
+                            id="scrapbook-confirm-title"
+                            type="text"
+                            value={deleteConfirmation}
+                            onChange={(e) =>
+                                setDeleteConfirmation(e.target.value)
+                            }
+                            disabled={isDeletingBook}
+                            autoComplete="off"
+                        />
+
+                        {deleteError && (
+                            <p className="scrapbook-delete-error" role="alert">
+                                {deleteError}
+                            </p>
+                        )}
+
+                        <div className="scrapbook-delete-actions">
+                            <button
+                                type="button"
+                                onClick={closeDeleteConfirmation}
+                                disabled={isDeletingBook}
+                                className="scrapbook-soft-button"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleDeleteBook}
+                                disabled={
+                                    isDeletingBook ||
+                                    deleteConfirmation !== bookToDelete.title
+                                }
+                                className="scrapbook-soft-button scrapbook-book-delete-button"
+                            >
+                                {isDeletingBook
+                                    ? "Deleting..."
+                                    : "Delete Permanently"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

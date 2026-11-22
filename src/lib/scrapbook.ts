@@ -13,7 +13,8 @@ import {
   ref,
   uploadBytes,
 } from "firebase/storage";
-import { db, storage } from "./firebase";
+import { db, storage, functions, ensureAnonymousAuth } from "./firebase";
+import { httpsCallable } from "firebase/functions";
 
 export type ScrapbookBook = {
   id: string;
@@ -123,3 +124,21 @@ export async function uploadScrapbookFile(
 
   return getDownloadURL(fileRef);
 }
+
+export async function deleteBook(
+  bookId: string,
+  expectedTitle: string
+): Promise<void> {
+  await ensureAnonymousAuth();
+
+  const deleteScrapbookBook = httpsCallable<
+    { bookId: string; expectedTitle: string },
+    { success: boolean }
+  >(functions, "deleteScrapbookBook");
+
+  await deleteScrapbookBook({
+    bookId,
+    expectedTitle,
+  });
+}
+
