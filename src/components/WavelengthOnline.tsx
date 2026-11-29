@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { doc, onSnapshot } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { db, functions, ensureAnonymousAuth } from "../lib/firebase";
+import {
+    db,
+    functions,
+} from "../lib/firebase";
+
+import {
+    ensureWouldYouRatherHistory
+} from "../lib/wyrHistory";
 import "./WavelengthOnline.css";
 import {
     waveSpectrums,
@@ -146,8 +153,13 @@ export default function WavelengthOnline() {
 
         async function connect() {
             try {
-                await ensureAnonymousAuth();
-                const result = await joinRoom({ roomId: roomId! });
+                await ensureWouldYouRatherHistory();
+
+                if (cancelled) return;
+
+                const result = await joinRoom({
+                    roomId: roomId!
+                });
 
                 if (cancelled) return;
 
@@ -252,7 +264,8 @@ export default function WavelengthOnline() {
         setError("");
 
         try {
-            await ensureAnonymousAuth();
+            await ensureWouldYouRatherHistory();
+
             const result = await createRoom();
 
             navigate(`/wavelength/room/${result.data.roomId}`);
@@ -596,7 +609,7 @@ export default function WavelengthOnline() {
                                 <div className="wave-online-phase">
                                     <h2>{t.clueSent}</h2>
                                     <p>
-                                      {t.waitingGuess}
+                                        {t.waitingGuess}
                                     </p>
                                 </div>
                             )}

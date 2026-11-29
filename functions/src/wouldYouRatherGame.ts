@@ -16,6 +16,9 @@ const rooms = db.collection("wouldYouRatherRooms");
 const votes = db.collection("wouldYouRatherVotes");
 const questions = db.collection("wouldYouRatherQuestions");
 const playerHistory = db.collection("wouldYouRatherPlayerHistory");
+import {
+    filterUnseenQuestions
+} from "./wouldYouRatherDedup";
 
 const categories = [
     "random",
@@ -124,10 +127,17 @@ async function loadCandidates(category: Category) {
                 typeof data.b === "string"
             );
         })
-        .map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-        }));
+        .map(doc => {
+            const data = doc.data();
+
+            return {
+                ...data,
+                id: doc.id,
+                a: data.a as string,
+                b: data.b as string,
+                category: data.category,
+            };
+        });
 }
 
 // Start a round, or advance after a reveal.
@@ -174,7 +184,13 @@ export const nextWouldYouRatherRound = onCall(
         const category = requestedCategory ??
             getCategory(initial.category ?? "random");
 
-        const candidates = await loadCandidates(category);
+        const allCandidates = await loadCandidates("random");
+
+        const candidates = allCandidates.filter(
+            question =>
+                category === "random" ||
+                question.category === category
+        );
 
         if (candidates.length === 0) {
             throw new HttpsError(
@@ -252,8 +268,10 @@ export const nextWouldYouRatherRound = onCall(
                 }
             }
 
-            const unused = candidates.filter(
-                question => !seenIds.has(question.id)
+            const unused = filterUnseenQuestions(
+                candidates,
+                allCandidates,
+                seenIds
             );
 
             if (unused.length === 0) {
@@ -483,9 +501,15 @@ export const nextSoloWouldYouRatherQuestion = onCall(
             );
         }
 
-        const candidates = (
-            await loadCandidates(category)
-        ).filter(candidate => {
+        const allCandidates = await loadCandidates("random");
+
+        const candidates = allCandidates.filter(candidate => {
+            if (
+                category !== "random" &&
+                candidate.category !== category
+            ) {
+                return false;
+            }
             const q: FirebaseFirestore.DocumentData = candidate;
 
             return (
@@ -515,8 +539,10 @@ export const nextSoloWouldYouRatherQuestion = onCall(
                 seenIds.add(doc.id);
             }
 
-            const unused = candidates.filter(
-                question => !seenIds.has(question.id)
+            const unused = filterUnseenQuestions(
+                candidates,
+                allCandidates,
+                seenIds
             );
 
             if (unused.length === 0) {

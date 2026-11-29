@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { httpsCallable } from "firebase/functions";
+import { functions } from "../lib/firebase";
+
 import {
-    functions,
-    ensureAnonymousAuth
-} from "../lib/firebase";
+    ensureWouldYouRatherHistory
+} from "../lib/wyrHistory";
 import "./WouldYouRather.css";
 
 const categories = [
@@ -232,7 +233,7 @@ export default function WouldYouRather() {
             setRevealed(false);
 
             try {
-                await ensureAnonymousAuth();
+                await ensureWouldYouRatherHistory();
 
                 if (cancelled) return;
 

@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { questionContentKey } from "./wouldYouRatherDedup";
 import OpenAI from "openai";
 
 const openaiKey = defineSecret("OPENAI_API_KEY");
@@ -129,15 +130,15 @@ export const generateWouldYouRather = onCall(
 
         const collection = db.collection("wouldYouRatherQuestions");
 
-        const existingSnapshot = await collection
-            .where("category", "==", category)
-            .limit(200)
-            .get();
+        const existingSnapshot = await collection.get();
 
-        const existing = existingSnapshot.docs.map(doc => {
-            const data = doc.data();
-            return `${data.a} OR ${data.b}`;
-        });
+        const existing = existingSnapshot.docs
+            .filter(doc => doc.data().category === category)
+            .slice(0, 200)
+            .map(doc => {
+                const data = doc.data();
+                return `${data.a} OR ${data.b}`;
+            });
 
         const client = new OpenAI({
             apiKey: openaiKey.value(),
@@ -279,9 +280,13 @@ If either option contains another dilemma, rewrite the question.
         for (const doc of existingSnapshot.docs) {
             const data = doc.data();
 
-            if (typeof data.a === "string" && typeof data.b === "string") {
-                existingKeys.add(normalize(`${data.a} OR ${data.b}`));
-                existingKeys.add(normalize(`${data.b} OR ${data.a}`));
+            if (
+                typeof data.a === "string" &&
+                typeof data.b === "string"
+            ) {
+                existingKeys.add(
+                    questionContentKey(data.a, data.b)
+                );
             }
         }
         const generatedKeys = new Set<string>();
@@ -320,14 +325,11 @@ If either option contains another dilemma, rewrite the question.
                 continue;
             }
 
-            const key = normalize(`${a} OR ${b}`);
-            const reverseKey = normalize(`${b} OR ${a}`);
+            const key = questionContentKey(a, b);
 
             if (
                 existingKeys.has(key) ||
-                existingKeys.has(reverseKey) ||
-                generatedKeys.has(key) ||
-                generatedKeys.has(reverseKey)
+                generatedKeys.has(key)
             ) {
                 continue;
             }
@@ -349,32 +351,55 @@ If either option contains another dilemma, rewrite the question.
             );
         }
 
-        const batch = db.batch();
+        const saved = await db.runTransaction(
+            async transaction => {
+                const entries = valid.map(q => {
+                    const contentKey = questionContentKey(
+                        q.a,
+                        q.b
+                    );
 
-        const saved = valid.map(q => {
-            const ref = collection.doc();
+                    return {
+                        q,
+                        contentKey,
+                        ref: collection.doc(contentKey),
+                    };
+                });
 
-            const question = {
-                id: ref.id,
-                category,
-                ...q,
-                createdAt: FieldValue.serverTimestamp(),
-            };
+                const snapshots = await transaction.getAll(
+                    ...entries.map(entry => entry.ref)
+                );
 
-            batch.set(ref, question);
+                const savedQuestions = [];
 
-            return {
-                id: ref.id,
-                category,
-                ...q,
-            };
-        });
+                for (let i = 0; i < entries.length; i++) {
+                    if (snapshots[i].exists) continue;
 
-        await batch.commit();
+                    const { q, contentKey, ref } = entries[i];
+
+                    const question = {
+                        id: ref.id,
+                        category,
+                        contentKey,
+                        ...q,
+                    };
+
+                    transaction.set(ref, {
+                        ...question,
+                        createdAt: FieldValue.serverTimestamp(),
+                    });
+
+                    savedQuestions.push(question);
+                }
+
+                return savedQuestions;
+            }
+        );
 
         return {
             questions: saved,
             count: saved.length,
         };
+
     }
 );

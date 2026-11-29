@@ -539,3 +539,7 @@ export {
 
 export { deleteScrapbookBook } from "./deleteScrapbookBook";
 
+export {
+    syncWouldYouRatherHistory
+} from "./wouldYouRatherHistory";
+
