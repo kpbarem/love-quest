@@ -5,7 +5,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { questionContentKey } from "./wouldYouRatherDedup";
 import OpenAI from "openai";
 
-const openaiKey = defineSecret("OPENAI_API_KEY");
+export const openaiKey = defineSecret("OPENAI_API_KEY");
 // const db = getFirestore();
 
 const CATEGORIES = [
@@ -69,89 +69,82 @@ function isValidOption(text: string): boolean {
     return true;
 }
 
-export const generateWouldYouRather = onCall(
-    {
-        secrets: [openaiKey],
-        timeoutSeconds: 120,
-        memory: "512MiB",
-        maxInstances: 1,
-        cors: true,
-    },
-    async (request) => {
-        const db = getFirestore();
-        const category: unknown = request.data?.category;
+export async function generateQuestionsForCategory(
+    category: unknown
+) {
+    const db = getFirestore();
 
-        if (!isCategory(category)) {
-            throw new HttpsError(
-                "invalid-argument",
-                "Invalid question category."
-            );
+    if (!isCategory(category)) {
+        throw new HttpsError(
+            "invalid-argument",
+            "Invalid question category."
+        );
+    }
+
+    const quotaRef = db
+        .collection("wouldYouRatherGenerationControl")
+        .doc(category);
+
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+
+    const permitted = await db.runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(quotaRef);
+        const data = snapshot.data();
+
+        const attemptsToday =
+            data?.day === day ? Number(data.attemptsToday ?? 0) : 0;
+
+        const lastAttemptAt = Number(data?.lastAttemptAt ?? 0);
+
+        if (
+            attemptsToday >= MAX_GENERATION_ATTEMPTS_PER_DAY ||
+            now - lastAttemptAt < GENERATION_COOLDOWN_MS
+        ) {
+            return false;
         }
 
-        const quotaRef = db
-            .collection("wouldYouRatherGenerationControl")
-            .doc(category);
-
-        const now = Date.now();
-        const day = new Date(now).toISOString().slice(0, 10);
-
-        const permitted = await db.runTransaction(async (transaction) => {
-            const snapshot = await transaction.get(quotaRef);
-            const data = snapshot.data();
-
-            const attemptsToday =
-                data?.day === day ? Number(data.attemptsToday ?? 0) : 0;
-
-            const lastAttemptAt = Number(data?.lastAttemptAt ?? 0);
-
-            if (
-                attemptsToday >= MAX_GENERATION_ATTEMPTS_PER_DAY ||
-                now - lastAttemptAt < GENERATION_COOLDOWN_MS
-            ) {
-                return false;
-            }
-
-            transaction.set(quotaRef, {
-                day,
-                attemptsToday: attemptsToday + 1,
-                lastAttemptAt: now,
-            });
-
-            return true;
+        transaction.set(quotaRef, {
+            day,
+            attemptsToday: attemptsToday + 1,
+            lastAttemptAt: now,
         });
 
-        if (!permitted) {
-            throw new HttpsError(
-                "resource-exhausted",
-                "Question generation is cooling down. Please try again later."
-            );
-        }
+        return true;
+    });
+
+    if (!permitted) {
+        throw new HttpsError(
+            "resource-exhausted",
+            "Question generation is cooling down. Please try again later."
+        );
+    }
 
 
-        const collection = db.collection("wouldYouRatherQuestions");
+    const collection = db.collection("wouldYouRatherQuestions");
 
-        const existingSnapshot = await collection.get();
+    const existingSnapshot = await collection.get();
 
-        const existing = existingSnapshot.docs
-            .filter(doc => doc.data().category === category)
-            .slice(0, 200)
-            .map(doc => {
-                const data = doc.data();
-                return `${data.a} OR ${data.b}`;
-            });
-
-        const client = new OpenAI({
-            apiKey: openaiKey.value(),
+    const existing = existingSnapshot.docs
+        .filter(doc => doc.data().category === category)
+        .slice(0, 200)
+        .map(doc => {
+            const data = doc.data();
+            return `${data.a} OR ${data.b}`;
         });
 
-        const response = await client.chat.completions.create({
-            model: "gpt-4.1-mini",
-            temperature: 0.8,
-            response_format: { type: "json_object" },
-            messages: [
-                {
-                    role: "system",
-                    content: `
+    const client = new OpenAI({
+        apiKey: openaiKey.value(),
+    });
+
+    const response = await client.chat.completions.create({
+        model: "gpt-4.1-mini",
+        temperature: 0.8,
+        response_format: { type: "json_object" },
+        messages: [
+            {
+                role: "system",
+                content: `
 You create imaginative, interesting Would You Rather
 questions for two adults who enjoy discussing their answers.
 
@@ -236,170 +229,185 @@ These are INVALID because each option contains its own internal choice.
 Before returning JSON, review every question.
 If either option contains another dilemma, rewrite the question.
           `,
-                },
-                {
-                    role: "user",
-                    content: JSON.stringify({
-                        existingQuestions: existing,
-                    }),
-                },
-            ],
+            },
+            {
+                role: "user",
+                content: JSON.stringify({
+                    existingQuestions: existing,
+                }),
+            },
+        ],
+    });
+
+    const content = response.choices[0]?.message?.content;
+
+    if (!content) {
+        throw new HttpsError(
+            "internal",
+            "AI returned no content."
+        );
+    }
+
+    let parsed: unknown;
+
+    try {
+        parsed = JSON.parse(content);
+    } catch {
+        throw new HttpsError(
+            "internal",
+            "Invalid AI response."
+        );
+    }
+
+    const result = parsed as { questions?: unknown };
+
+    if (!Array.isArray(result?.questions)) {
+        throw new HttpsError(
+            "internal",
+            "Invalid question format."
+        );
+    }
+
+    const existingKeys = new Set<string>();
+
+    for (const doc of existingSnapshot.docs) {
+        const data = doc.data();
+
+        if (
+            typeof data.a === "string" &&
+            typeof data.b === "string"
+        ) {
+            existingKeys.add(
+                questionContentKey(data.a, data.b)
+            );
+        }
+    }
+    const generatedKeys = new Set<string>();
+
+    const valid: GeneratedQuestion[] = [];
+
+    for (const candidate of result.questions) {
+        if (!candidate || typeof candidate !== "object") continue;
+
+        const q = candidate as Record<string, unknown>;
+
+        if (
+            typeof q.a !== "string" ||
+            typeof q.b !== "string" ||
+            typeof q.explanation !== "string" ||
+            typeof q.predictedA !== "number" ||
+            !Number.isInteger(q.predictedA) ||
+            q.predictedA < 15 ||
+            q.predictedA > 85
+        ) {
+            continue;
+        }
+
+        const a = q.a.trim();
+        const b = q.b.trim();
+        const explanation = q.explanation.trim();
+
+        if (
+            a.length < 10 || a.length > 180 ||
+            b.length < 10 || b.length > 180 ||
+            explanation.length < 10 || explanation.length > 500 ||
+            normalize(a) === normalize(b) ||
+            !isValidOption(a) ||
+            !isValidOption(b)
+        ) {
+            continue;
+        }
+
+        const key = questionContentKey(a, b);
+
+        if (
+            existingKeys.has(key) ||
+            generatedKeys.has(key)
+        ) {
+            continue;
+        }
+
+        generatedKeys.add(key);
+
+        valid.push({
+            a,
+            b,
+            explanation,
+            predictedA: q.predictedA,
         });
+    }
 
-        const content = response.choices[0]?.message?.content;
+    if (valid.length === 0) {
+        throw new HttpsError(
+            "internal",
+            "No valid new questions generated."
+        );
+    }
 
-        if (!content) {
-            throw new HttpsError(
-                "internal",
-                "AI returned no content."
-            );
-        }
-
-        let parsed: unknown;
-
-        try {
-            parsed = JSON.parse(content);
-        } catch {
-            throw new HttpsError(
-                "internal",
-                "Invalid AI response."
-            );
-        }
-
-        const result = parsed as { questions?: unknown };
-
-        if (!Array.isArray(result?.questions)) {
-            throw new HttpsError(
-                "internal",
-                "Invalid question format."
-            );
-        }
-
-        const existingKeys = new Set<string>();
-
-        for (const doc of existingSnapshot.docs) {
-            const data = doc.data();
-
-            if (
-                typeof data.a === "string" &&
-                typeof data.b === "string"
-            ) {
-                existingKeys.add(
-                    questionContentKey(data.a, data.b)
+    const saved = await db.runTransaction(
+        async transaction => {
+            const entries = valid.map(q => {
+                const contentKey = questionContentKey(
+                    q.a,
+                    q.b
                 );
-            }
-        }
-        const generatedKeys = new Set<string>();
 
-        const valid: GeneratedQuestion[] = [];
-
-        for (const candidate of result.questions) {
-            if (!candidate || typeof candidate !== "object") continue;
-
-            const q = candidate as Record<string, unknown>;
-
-            if (
-                typeof q.a !== "string" ||
-                typeof q.b !== "string" ||
-                typeof q.explanation !== "string" ||
-                typeof q.predictedA !== "number" ||
-                !Number.isInteger(q.predictedA) ||
-                q.predictedA < 15 ||
-                q.predictedA > 85
-            ) {
-                continue;
-            }
-
-            const a = q.a.trim();
-            const b = q.b.trim();
-            const explanation = q.explanation.trim();
-
-            if (
-                a.length < 10 || a.length > 180 ||
-                b.length < 10 || b.length > 180 ||
-                explanation.length < 10 || explanation.length > 500 ||
-                normalize(a) === normalize(b) ||
-                !isValidOption(a) ||
-                !isValidOption(b)
-            ) {
-                continue;
-            }
-
-            const key = questionContentKey(a, b);
-
-            if (
-                existingKeys.has(key) ||
-                generatedKeys.has(key)
-            ) {
-                continue;
-            }
-
-            generatedKeys.add(key);
-
-            valid.push({
-                a,
-                b,
-                explanation,
-                predictedA: q.predictedA,
+                return {
+                    q,
+                    contentKey,
+                    ref: collection.doc(contentKey),
+                };
             });
-        }
 
-        if (valid.length === 0) {
-            throw new HttpsError(
-                "internal",
-                "No valid new questions generated."
+            const snapshots = await transaction.getAll(
+                ...entries.map(entry => entry.ref)
             );
-        }
 
-        const saved = await db.runTransaction(
-            async transaction => {
-                const entries = valid.map(q => {
-                    const contentKey = questionContentKey(
-                        q.a,
-                        q.b
-                    );
+            const savedQuestions = [];
 
-                    return {
-                        q,
-                        contentKey,
-                        ref: collection.doc(contentKey),
-                    };
+            for (let i = 0; i < entries.length; i++) {
+                if (snapshots[i].exists) continue;
+
+                const { q, contentKey, ref } = entries[i];
+
+                const question = {
+                    id: ref.id,
+                    category,
+                    contentKey,
+                    ...q,
+                };
+
+                transaction.set(ref, {
+                    ...question,
+                    createdAt: FieldValue.serverTimestamp(),
                 });
 
-                const snapshots = await transaction.getAll(
-                    ...entries.map(entry => entry.ref)
-                );
-
-                const savedQuestions = [];
-
-                for (let i = 0; i < entries.length; i++) {
-                    if (snapshots[i].exists) continue;
-
-                    const { q, contentKey, ref } = entries[i];
-
-                    const question = {
-                        id: ref.id,
-                        category,
-                        contentKey,
-                        ...q,
-                    };
-
-                    transaction.set(ref, {
-                        ...question,
-                        createdAt: FieldValue.serverTimestamp(),
-                    });
-
-                    savedQuestions.push(question);
-                }
-
-                return savedQuestions;
+                savedQuestions.push(question);
             }
+
+            return savedQuestions;
+        }
+    );
+
+    return {
+        questions: saved,
+        count: saved.length,
+    };
+}
+
+
+export const generateWouldYouRather = onCall(
+    {
+        secrets: [openaiKey],
+        timeoutSeconds: 120,
+        memory: "512MiB",
+        maxInstances: 1,
+        cors: true,
+    },
+    async request => {
+        return generateQuestionsForCategory(
+            request.data?.category
         );
-
-        return {
-            questions: saved,
-            count: saved.length,
-        };
-
     }
 );
+

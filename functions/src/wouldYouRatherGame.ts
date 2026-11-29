@@ -20,6 +20,11 @@ import {
     filterUnseenQuestions
 } from "./wouldYouRatherDedup";
 
+import {
+    generateQuestionsForCategory,
+    openaiKey,
+} from "./wouldYouRather";
+
 const categories = [
     "random",
     "funny",
@@ -144,7 +149,12 @@ async function loadCandidates(category: Category) {
 // Both players may request the action, but the transaction
 // prevents creating two rounds simultaneously.
 export const nextWouldYouRatherRound = onCall(
-    { cors: true },
+    {
+        cors: true,
+        secrets: [openaiKey],
+        timeoutSeconds: 180,
+        memory: "512MiB",
+    },
     async request => {
         const { uid, roomId, data } = getContext(request);
 
@@ -153,18 +163,22 @@ export const nextWouldYouRatherRound = onCall(
                 ? undefined
                 : getCategory(data.category);
 
-        const expectedRound = data?.expectedRound;
+        const rawExpectedRound = data?.expectedRound;
+        const expectedQuestionId =
+            data?.expectedQuestionId;
 
         if (
-            typeof expectedRound !== "number" ||
-            !Number.isSafeInteger(expectedRound) ||
-            expectedRound < 1
+            typeof rawExpectedRound !== "number" ||
+            !Number.isSafeInteger(rawExpectedRound) ||
+            rawExpectedRound < 1
         ) {
             throw new HttpsError(
                 "invalid-argument",
                 "A valid expected round is required."
             );
         }
+
+        const expectedRound: number = rawExpectedRound;
 
         const roomRef = rooms.doc(roomId);
         const voteRef = votes.doc(roomId);
@@ -184,151 +198,215 @@ export const nextWouldYouRatherRound = onCall(
         const category = requestedCategory ??
             getCategory(initial.category ?? "random");
 
-        const allCandidates = await loadCandidates("random");
 
-        const candidates = allCandidates.filter(
-            question =>
-                category === "random" ||
-                question.category === category
-        );
+        async function tryAdvanceRound() {
+            const allCandidates =
+                await loadCandidates("random");
 
-        if (candidates.length === 0) {
-            throw new HttpsError(
-                "not-found",
-                "No questions available in this category."
+            const candidates = allCandidates.filter(
+                question =>
+                    category === "random" ||
+                    question.category === category
             );
+
+            return db.runTransaction(async transaction => {
+
+                const roomSnap = await transaction.get(roomRef);
+
+                if (!roomSnap.exists) {
+                    throw new HttpsError(
+                        "not-found",
+                        "Room not found."
+                    );
+                }
+
+                const room = roomSnap.data()!;
+                requirePlayer(room, uid);
+
+                const isFirstRound = !room.questionId;
+
+                // Another player has already advanced the game.
+                // Treat this as a successful no-op.
+                if (
+                    !isFirstRound &&
+                    Number(room.round) > expectedRound
+                ) {
+                    return {
+                        round: Number(room.round),
+                        questionId: String(room.questionId),
+                    };
+                }
+
+                if (Number(room.round) !== expectedRound) {
+                    throw new HttpsError(
+                        "failed-precondition",
+                        "The round has changed. Please refresh."
+                    );
+                }
+
+                if (
+                    expectedQuestionId === null &&
+                    room.questionId
+                ) {
+                    return {
+                        round: Number(room.round),
+                        questionId: String(room.questionId),
+                    };
+                }
+
+                // The first round may start from either player.
+                // Later rounds require the previous reveal.
+                if (
+                    !isFirstRound &&
+                    room.phase !== "reveal"
+                ) {
+                    throw new HttpsError(
+                        "failed-precondition",
+                        "Both players must answer first."
+                    );
+                }
+
+                const usedIds: string[] =
+                    Array.isArray(room.usedQuestionIds)
+                        ? room.usedQuestionIds
+                        : [];
+
+                const seenIds = new Set<string>(usedIds);
+
+                const historySnapshots = await Promise.all(
+                    (room.players as string[]).map(playerUid =>
+                        transaction.get(
+                            playerHistory
+                                .doc(playerUid)
+                                .collection("seen")
+                        )
+                    )
+                );
+
+                for (const snapshot of historySnapshots) {
+                    for (const doc of snapshot.docs) {
+                        seenIds.add(doc.id);
+                    }
+                }
+
+                const unused = filterUnseenQuestions(
+                    candidates,
+                    allCandidates,
+                    seenIds
+                );
+
+                if (unused.length === 0) {
+                    return null;
+                }
+
+                const selected =
+                    unused[randomInt(unused.length)];
+
+                const nextRound = isFirstRound
+                    ? 1
+                    : Number(room.round ?? 1) + 1;
+
+                for (const playerUid of room.players as string[]) {
+                    const historyRef = playerHistory
+                        .doc(playerUid)
+                        .collection("seen")
+                        .doc(selected.id);
+
+                    transaction.set(historyRef, {
+                        questionId: selected.id,
+                        seenAt: FieldValue.serverTimestamp(),
+                    });
+                }
+
+                // Clear private votes for the new round.
+                transaction.set(voteRef, {
+                    round: nextRound,
+                    answers: {},
+                });
+
+                transaction.update(roomRef, {
+                    round: nextRound,
+                    category,
+                    questionId: selected.id,
+                    question: selected,
+                    phase: "answering",
+                    answeredUids: [],
+                    revealedAnswers: null,
+                    usedQuestionIds: [
+                        ...usedIds,
+                        selected.id,
+                    ],
+                    updatedAt: FieldValue.serverTimestamp(),
+                    expiresAt: expirationFromNow(ACTIVE_ROOM_MS),
+                });
+
+
+                return {
+                    round: nextRound,
+                    questionId: selected.id,
+                };
+            });
         }
 
-        return db.runTransaction(async transaction => {
-            const roomSnap = await transaction.get(roomRef);
+        // First try the existing question library.
+        const existingRound = await tryAdvanceRound();
 
-            if (!roomSnap.exists) {
-                throw new HttpsError(
-                    "not-found",
-                    "Room not found."
-                );
+        if (existingRound) {
+            return existingRound;
+        }
+
+        // The selected category has been exhausted.
+        const generationCategories = categories.filter(
+            c => c !== "random"
+        );
+
+        const generationCategory =
+            category === "random"
+                ? generationCategories[
+                randomInt(generationCategories.length)
+                ]
+                : category;
+
+        console.info(
+            "Generating fresh online WYR questions",
+            {
+                roomId,
+                category: generationCategory,
             }
+        );
 
-            const room = roomSnap.data()!;
-            requirePlayer(room, uid);
-
-            const isFirstRound = !room.questionId;
-
-            // Another player has already advanced the game.
-            // Treat this as a successful no-op.
-            if (
-                !isFirstRound &&
-                Number(room.round) > expectedRound
-            ) {
-                return {
-                    round: Number(room.round),
-                    questionId: String(room.questionId),
-                };
-            }
-
-            if (Number(room.round) !== expectedRound) {
-                throw new HttpsError(
-                    "failed-precondition",
-                    "The round has changed. Please refresh."
-                );
-            }
-
-            // The first round may start from either player.
-            // Later rounds require the previous reveal.
-            if (
-                !isFirstRound &&
-                room.phase !== "reveal"
-            ) {
-                throw new HttpsError(
-                    "failed-precondition",
-                    "Both players must answer first."
-                );
-            }
-
-            const usedIds: string[] =
-                Array.isArray(room.usedQuestionIds)
-                    ? room.usedQuestionIds
-                    : [];
-
-            const seenIds = new Set<string>(usedIds);
-
-            const historySnapshots = await Promise.all(
-                (room.players as string[]).map(playerUid =>
-                    transaction.get(
-                        playerHistory
-                            .doc(playerUid)
-                            .collection("seen")
-                    )
-                )
+        // Generate outside the Firestore transaction.
+        try {
+            await generateQuestionsForCategory(
+                generationCategory
             );
+        } catch (error) {
+            // Another player may have advanced the game
+            // or generated questions concurrently.
+            const concurrentRound = await tryAdvanceRound();
 
-            for (const snapshot of historySnapshots) {
-                for (const doc of snapshot.docs) {
-                    seenIds.add(doc.id);
-                }
+            if (concurrentRound) {
+                return concurrentRound;
             }
 
-            const unused = filterUnseenQuestions(
-                candidates,
-                allCandidates,
-                seenIds
-            );
+            throw error;
+        }
 
-            if (unused.length === 0) {
-                throw new HttpsError(
-                    "resource-exhausted",
-                    "All available questions have been used."
-                );
-            }
+        // Reload the library and retry selection.
+        const generatedRound = await tryAdvanceRound();
 
-            const selected =
-                unused[randomInt(unused.length)];
+        if (generatedRound) {
+            return generatedRound;
+        }
 
-            const nextRound = isFirstRound
-                ? 1
-                : Number(room.round ?? 1) + 1;
-
-            for (const playerUid of room.players as string[]) {
-                const historyRef = playerHistory
-                    .doc(playerUid)
-                    .collection("seen")
-                    .doc(selected.id);
-
-                transaction.set(historyRef, {
-                    questionId: selected.id,
-                    seenAt: FieldValue.serverTimestamp(),
-                });
-            }
-
-            // Clear private votes for the new round.
-            transaction.set(voteRef, {
-                round: nextRound,
-                answers: {},
-            });
-
-            transaction.update(roomRef, {
-                round: nextRound,
-                category,
-                questionId: selected.id,
-                question: selected,
-                phase: "answering",
-                answeredUids: [],
-                revealedAnswers: null,
-                usedQuestionIds: [
-                    ...usedIds,
-                    selected.id,
-                ],
-                updatedAt: FieldValue.serverTimestamp(),
-                expiresAt: expirationFromNow(ACTIVE_ROOM_MS),
-            });
-
-            return {
-                round: nextRound,
-                questionId: selected.id,
-            };
-        });
+        throw new HttpsError(
+            "resource-exhausted",
+            "No fresh questions are available yet. " +
+            "Please try again or select another category."
+        );
     }
 );
+
 
 // Submit a private answer.
 // Votes remain in a separate collection until both

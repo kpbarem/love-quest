@@ -71,12 +71,17 @@ const nextRound = httpsCallable<
         roomId: string;
         category?: Category;
         expectedRound: number;
+        expectedQuestionId: string | null;
     },
     {
         round: number;
         questionId: string;
     }
->(functions, "nextWouldYouRatherRound");
+>(
+    functions,
+    "nextWouldYouRatherRound",
+    { timeout: 190000 }
+);
 
 const submitAnswer = httpsCallable<
     { roomId: string; round: number; choice: Choice },
@@ -342,6 +347,7 @@ export default function WouldYouRatherOnline() {
                 roomId,
                 category,
                 expectedRound: room.round,
+                expectedQuestionId: room.questionId,
             });
         } catch (err) {
             setError(errorMessage(err));
@@ -511,7 +517,7 @@ export default function WouldYouRatherOnline() {
                                     {t.round} {room.round}
                                 </span>
                                 <span>
-                                     {t.agreement}: {room.agreements ?? 0}
+                                    {t.agreement}: {room.agreements ?? 0}
                                 </span>
                             </div>
 
