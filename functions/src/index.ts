@@ -533,6 +533,7 @@ export {
 export {
     nextWouldYouRatherRound,
     submitWouldYouRatherAnswer,
+    nextSoloWouldYouRatherQuestion
 } from "./wouldYouRatherGame";
 
 

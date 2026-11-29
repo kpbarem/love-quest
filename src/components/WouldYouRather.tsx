@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { db, functions } from "../lib/firebase";
+import {
+    functions,
+    ensureAnonymousAuth
+} from "../lib/firebase";
 import "./WouldYouRather.css";
 
 const categories = [
@@ -122,62 +124,30 @@ function readIds(key: string): string[] {
     }
 }
 
-function shuffle<T,>(items: T[]): T[] {
-    const result = [...items];
-    for (let i = result.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [result[i], result[j]] = [result[j], result[i]];
-    }
-    return result;
-}
-
-function isQuestion(id: string, data: Record<string, unknown>): data is Record<string, unknown> & Omit<Question, "id"> {
-    return id.length > 0 &&
-        specificCategories.includes(data.category as SpecificCategory) &&
-        typeof data.a === "string" && typeof data.b === "string" &&
-        typeof data.explanation === "string" &&
-        typeof data.predictedA === "number" &&
-        Number.isFinite(data.predictedA) && data.predictedA >= 0 && data.predictedA <= 100;
-}
-
-function isRussianTranslation(
-    value: unknown
-): value is { a: string; b: string; explanation: string } {
-    if (!value || typeof value !== "object") return false;
-
-    const data = value as Record<string, unknown>;
-
-    return (
-        typeof data.a === "string" &&
-        typeof data.b === "string" &&
-        typeof data.explanation === "string"
-    );
-}
-
-
-async function fetchQuestions(category: Category): Promise<Question[]> {
-    const ref = collection(db, "wouldYouRatherQuestions");
-    const q = category === "random"
-        ? query(ref, limit(500))
-        : query(ref, where("category", "==", category), limit(200));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.flatMap(doc => {
-        const data = doc.data();
-        return isQuestion(doc.id, data) ? [{
-            id: doc.id,
-            category: data.category,
-            a: data.a,
-            b: data.b,
-            predictedA: data.predictedA,
-            explanation: data.explanation,
-            ru: isRussianTranslation(data.ru) ? data.ru : undefined,
-        }] : [];
-    });
-}
 
 const generate = httpsCallable<{ category: SpecificCategory }, GenerationResult>(
     functions, "generateWouldYouRather", { timeout: 120000 }
 );
+
+
+const QUESTION_BATCH_SIZE = 5;
+
+const nextSoloQuestion = httpsCallable<
+    {
+        category: Category;
+        legacySeenIds: string[];
+        batchSize: number;
+    },
+    {
+        question: Question | null;
+        questions: Question[];
+    }
+>(
+    functions,
+    "nextSoloWouldYouRatherQuestion",
+    { timeout: 60000 }
+);
+
 
 type Translation = {
     a: string;
@@ -205,8 +175,7 @@ export default function WouldYouRather() {
     });
 
     const t = translations[language];
-    const [queue, setQueue] = useState<Question[]>([]);
-    const [index, setIndex] = useState(0);
+    const [question, setQuestion] = useState<Question | null>(null);
     const [answer, setAnswer] = useState<Choice | null>(null);
     const [revealed, setRevealed] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -218,6 +187,10 @@ export default function WouldYouRather() {
     const [translating, setTranslating] = useState(false);
     const [translationError, setTranslationError] = useState(false);
     const seenRef = useRef<Set<string>>(new Set(readIds(SEEN_KEY)));
+    const questionQueuesRef = useRef<
+        Map<Category, Question[]>
+    >(new Map());
+
     const generatingRef = useRef(false);
     const attemptedRef = useRef<Set<SpecificCategory>>(new Set());
 
@@ -246,48 +219,112 @@ export default function WouldYouRather() {
         }
     }, [language]);
 
+
+
     useEffect(() => {
         let cancelled = false;
+
         async function load() {
             setLoading(true);
             setError("");
-            setQueue([]);
-            setIndex(0);
+            setQuestion(null);
             setAnswer(null);
             setRevealed(false);
+
             try {
-                let all = await fetchQuestions(category);
-                let unseen = shuffle(all.filter(q => !seenRef.current.has(q.id)));
-                if (!cancelled && unseen.length === 0) {
+                await ensureAnonymousAuth();
+
+                if (cancelled) return;
+
+                // Check whether this category already
+                // has questions cached locally.
+                const cached =
+                    questionQueuesRef.current.get(category);
+
+                if (cached && cached.length > 0) {
+                    setQuestion(cached.shift()!);
+                    return;
+                }
+
+                const request = {
+                    category,
+                    legacySeenIds: [...seenRef.current],
+                    batchSize: QUESTION_BATCH_SIZE,
+                };
+
+                let result = await nextSoloQuestion(request);
+                let batch = result.data.questions;
+
+                if (cancelled) return;
+
+                // Generate new questions only when no
+                // unseen questions remain in Firestore.
+                if (batch.length === 0) {
                     const target = category === "random"
-                        ? specificCategories.find(c => !attemptedRef.current.has(c))
+                        ? specificCategories.find(
+                            c => !attemptedRef.current.has(c)
+                        )
                         : category;
+
                     if (target) {
                         const generated = await generateFor(target);
+
+                        if (cancelled) return;
+
                         if (generated) {
-                            all = await fetchQuestions(category);
-                            unseen = shuffle(all.filter(q => !seenRef.current.has(q.id)));
+                            result = await nextSoloQuestion(request);
+                            batch = result.data.questions;
                         }
                     }
                 }
-                if (!cancelled) {
-                    setQueue(unseen);
-                    if (unseen.length === 0) {
-                        setError(all.length ? "You've seen every available question in this category. Try another category or come back later." : "No questions available yet. Generation may be cooling down; please try again later.");
-                    }
+
+                if (cancelled) return;
+
+                if (batch.length === 0) {
+                    setError(
+                        "You've seen every available question " +
+                        "in this category. Try another category " +
+                        "or come back later."
+                    );
+                    return;
                 }
+
+                // Display the first question immediately.
+                const [first, ...remaining] = batch;
+
+                // Cache the remaining questions.
+                questionQueuesRef.current.set(
+                    category,
+                    remaining
+                );
+
+                setQuestion(first);
+
             } catch (e) {
-                console.error("Could not load questions", e);
-                if (!cancelled) setError("Couldn't load questions from Firestore. Check the database rules and try again.");
+                console.error("Could not load question", e);
+
+                if (!cancelled) {
+                    setError(
+                        "Couldn't load a question. Please try again."
+                    );
+                }
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
+
         void load();
-        return () => { cancelled = true; };
+
+        return () => {
+            cancelled = true;
+        };
     }, [category, reload, generateFor]);
 
-    const question = queue[index];
+
+
+
     const selectedCategory = categories.find(c => c.id === category)!;
     const isFavorite = question ? favorites.includes(question.id) : false;
 
@@ -328,23 +365,29 @@ export default function WouldYouRather() {
     const displayedQuestion =
         language === "ru" && ru ? ru : question;
 
-    useEffect(() => {
-        if (!question || seenRef.current.has(question.id)) return;
-        seenRef.current.add(question.id);
-        localStorage.setItem(SEEN_KEY, JSON.stringify([...seenRef.current]));
-    }, [question]);
-
     function changeCategory(next: Category) {
         if (next === category) return;
         setCategory(next);
     }
 
+
     function nextQuestion() {
         setAnswer(null);
         setRevealed(false);
-        if (index + 1 < queue.length) setIndex(i => i + 1);
-        else setReload(n => n + 1);
+
+        const cached =
+            questionQueuesRef.current.get(category);
+
+        if (cached && cached.length > 0) {
+            setQuestion(cached.shift()!);
+            return;
+        }
+
+        // Cache exhausted. Retrieve another batch.
+        setQuestion(null);
+        setReload(n => n + 1);
     }
+
 
     function toggleFavorite() {
         if (!question) return;

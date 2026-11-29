@@ -15,6 +15,7 @@ const db = getFirestore();
 const rooms = db.collection("wouldYouRatherRooms");
 const votes = db.collection("wouldYouRatherVotes");
 const questions = db.collection("wouldYouRatherQuestions");
+const playerHistory = db.collection("wouldYouRatherPlayerHistory");
 
 const categories = [
     "random",
@@ -110,10 +111,8 @@ function getCategory(value: unknown): Category {
 // The room transaction will ensure only one selection wins.
 async function loadCandidates(category: Category) {
     const query = category === "random"
-        ? questions.limit(200)
-        : questions
-            .where("category", "==", category)
-            .limit(200);
+        ? questions
+        : questions.where("category", "==", category);
 
     const snapshot = await query.get();
 
@@ -230,15 +229,31 @@ export const nextWouldYouRatherRound = onCall(
                 );
             }
 
-            // Only the first player to win the transaction
-            // can advance the shared round.
             const usedIds: string[] =
                 Array.isArray(room.usedQuestionIds)
                     ? room.usedQuestionIds
                     : [];
 
+            const seenIds = new Set<string>(usedIds);
+
+            const historySnapshots = await Promise.all(
+                (room.players as string[]).map(playerUid =>
+                    transaction.get(
+                        playerHistory
+                            .doc(playerUid)
+                            .collection("seen")
+                    )
+                )
+            );
+
+            for (const snapshot of historySnapshots) {
+                for (const doc of snapshot.docs) {
+                    seenIds.add(doc.id);
+                }
+            }
+
             const unused = candidates.filter(
-                question => !usedIds.includes(question.id)
+                question => !seenIds.has(question.id)
             );
 
             if (unused.length === 0) {
@@ -254,6 +269,18 @@ export const nextWouldYouRatherRound = onCall(
             const nextRound = isFirstRound
                 ? 1
                 : Number(room.round ?? 1) + 1;
+
+            for (const playerUid of room.players as string[]) {
+                const historyRef = playerHistory
+                    .doc(playerUid)
+                    .collection("seen")
+                    .doc(selected.id);
+
+                transaction.set(historyRef, {
+                    questionId: selected.id,
+                    seenAt: FieldValue.serverTimestamp(),
+                });
+            }
 
             // Clear private votes for the new round.
             transaction.set(voteRef, {
@@ -410,3 +437,137 @@ export const submitWouldYouRatherAnswer = onCall(
         });
     }
 );
+
+
+
+export const nextSoloWouldYouRatherQuestion = onCall(
+    { cors: true },
+    async request => {
+        const uid = request.auth?.uid;
+
+        if (!uid) {
+            throw new HttpsError(
+                "unauthenticated",
+                "Authentication required."
+            );
+        }
+
+        const category = getCategory(request.data?.category);
+
+        const batchSize = request.data?.batchSize ?? 1;
+
+        if (
+            typeof batchSize !== "number" ||
+            !Number.isInteger(batchSize) ||
+            batchSize < 1 ||
+            batchSize > 20
+        ) {
+            throw new HttpsError(
+                "invalid-argument",
+                "Invalid batch size."
+            );
+        }
+
+        // Preserve exclusions from the existing browser history.
+        const legacySeenIds: unknown =
+            request.data?.legacySeenIds ?? [];
+
+        if (
+            !Array.isArray(legacySeenIds) ||
+            legacySeenIds.length > 10000 ||
+            !legacySeenIds.every(id => typeof id === "string")
+        ) {
+            throw new HttpsError(
+                "invalid-argument",
+                "Invalid question history."
+            );
+        }
+
+        const candidates = (
+            await loadCandidates(category)
+        ).filter(candidate => {
+            const q: FirebaseFirestore.DocumentData = candidate;
+
+            return (
+                typeof q.explanation === "string" &&
+                typeof q.predictedA === "number" &&
+                Number.isFinite(q.predictedA) &&
+                q.predictedA >= 0 &&
+                q.predictedA <= 100 &&
+                q.category !== "random" &&
+                categories.some(c => c === q.category)
+            );
+        });
+
+        const historyRef = playerHistory
+            .doc(uid)
+            .collection("seen");
+
+        return db.runTransaction(async transaction => {
+            const historySnapshot =
+                await transaction.get(historyRef);
+
+            const seenIds = new Set<string>(
+                legacySeenIds as string[]
+            );
+
+            for (const doc of historySnapshot.docs) {
+                seenIds.add(doc.id);
+            }
+
+            const unused = candidates.filter(
+                question => !seenIds.has(question.id)
+            );
+
+            if (unused.length === 0) {
+                return {
+                    question: null,
+                    questions: [],
+                };
+            }
+
+
+            const selectedQuestions = [];
+            const available = [...unused];
+
+            const count = Math.min(batchSize, available.length);
+
+            for (let i = 0; i < count; i++) {
+                const index = randomInt(available.length);
+                const [selected] = available.splice(index, 1);
+
+                transaction.set(
+                    historyRef.doc(selected.id),
+                    {
+                        questionId: selected.id,
+                        seenAt: FieldValue.serverTimestamp(),
+                    }
+                );
+
+                const q: FirebaseFirestore.DocumentData = selected;
+
+                selectedQuestions.push({
+                    id: selected.id,
+                    category: q.category,
+                    a: q.a,
+                    b: q.b,
+                    predictedA: q.predictedA,
+                    explanation: q.explanation,
+                    ...(q.ru &&
+                        typeof q.ru.a === "string" &&
+                        typeof q.ru.b === "string" &&
+                        typeof q.ru.explanation === "string"
+                        ? { ru: q.ru }
+                        : {}),
+                });
+            }
+
+            return {
+                question: selectedQuestions[0] ?? null,
+                questions: selectedQuestions,
+            };
+
+        });
+    }
+);
+
