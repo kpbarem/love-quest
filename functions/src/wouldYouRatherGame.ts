@@ -419,6 +419,22 @@ export const submitWouldYouRatherAnswer = onCall(
         const choice = data?.choice;
         const submittedRound = data?.round;
 
+        const submittedQuestionId = data?.questionId;
+
+        if (
+            submittedQuestionId !== undefined &&
+            (
+                typeof submittedQuestionId !== "string" ||
+                submittedQuestionId.length === 0 ||
+                submittedQuestionId.length > 150
+            )
+        ) {
+            throw new HttpsError(
+                "invalid-argument",
+                "Invalid question ID."
+            );
+        }
+
         if (choice !== "A" && choice !== "B") {
             throw new HttpsError(
                 "invalid-argument",
@@ -454,18 +470,30 @@ export const submitWouldYouRatherAnswer = onCall(
             const room = roomSnap.data()!;
             requirePlayer(room, uid);
 
+            const voteData = voteSnap.data();
+
             if (
-                room.phase !== "answering" ||
+                room.round !== submittedRound ||
                 !room.questionId ||
-                room.round !== submittedRound
+                (
+                    submittedQuestionId !== undefined &&
+                    room.questionId !== submittedQuestionId
+                )
             ) {
+                console.warn("WYR round/question mismatch", {
+                    roomId,
+                    submittedRound,
+                    currentRound: room.round,
+                    submittedQuestionId,
+                    currentQuestionId: room.questionId,
+                    phase: room.phase,
+                });
+
                 throw new HttpsError(
                     "failed-precondition",
-                    "This round is not accepting answers."
+                    "The question has changed."
                 );
             }
-
-            const voteData = voteSnap.data();
 
             if (voteData?.round !== room.round) {
                 throw new HttpsError(
@@ -478,12 +506,38 @@ export const submitWouldYouRatherAnswer = onCall(
                 ...(voteData?.answers ?? {}),
             };
 
+            // A repeated submission of the same answer
+            // is acknowledged without modifying the score.
+            if (answers[uid] === choice) {
+                return {
+                    accepted: true,
+                    revealed: room.phase === "reveal",
+                };
+            }
+
             if (answers[uid]) {
                 throw new HttpsError(
                     "already-exists",
                     "You have already answered."
                 );
             }
+
+            if (room.phase !== "answering") {
+                console.warn("WYR round closed", {
+                    roomId,
+                    submittedRound,
+                    currentRound: room.round,
+                    questionId: room.questionId,
+                    phase: room.phase,
+                });
+
+                throw new HttpsError(
+                    "failed-precondition",
+                    "This round is not accepting answers."
+                );
+            }
+
+
 
             answers[uid] = choice;
 

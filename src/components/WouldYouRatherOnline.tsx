@@ -1,13 +1,16 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { doc, onSnapshot } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import {
     db,
     functions,
-    ensureAnonymousAuth,
 } from "../lib/firebase";
+
+import {
+    ensureWouldYouRatherHistory
+} from "../lib/wyrHistory";
 import "./WavelengthOnline.css";
 import "./WouldYouRatherOnline.css";
 
@@ -84,8 +87,16 @@ const nextRound = httpsCallable<
 );
 
 const submitAnswer = httpsCallable<
-    { roomId: string; round: number; choice: Choice },
-    { accepted: boolean; revealed: boolean }
+    {
+        roomId: string;
+        round: number;
+        questionId: string;
+        choice: Choice;
+    },
+    {
+        accepted: boolean;
+        revealed: boolean;
+    }
 >(functions, "submitWouldYouRatherAnswer");
 
 type RussianTranslation = {
@@ -188,13 +199,24 @@ export default function WouldYouRatherOnline() {
     const [category, setCategory] = useState<Category>("random");
     const [loading, setLoading] = useState(Boolean(roomId));
     const [busy, setBusy] = useState(false);
+    const [lockedAnswerKey, setLockedAnswerKey] =
+        useState<string | null>(null);
+
+    const answerLockRef = useRef<string | null>(null);
     const [error, setError] = useState("");
     const [copied, setCopied] = useState(false);
-    const [translation, setTranslation] =
-        useState<RussianTranslation | null>(null);
-
-    const [translating, setTranslating] = useState(false);
-    const [translationError, setTranslationError] = useState(false);
+    const [translation, setTranslation] = useState<
+        | {
+            questionId: string;
+            status: "ready";
+            ru: RussianTranslation;
+        }
+        | {
+            questionId: string;
+            status: "error";
+        }
+        | null
+    >(null);
 
     const t = text[language];
 
@@ -217,7 +239,9 @@ export default function WouldYouRatherOnline() {
 
         async function connect() {
             try {
-                await ensureAnonymousAuth();
+                await ensureWouldYouRatherHistory();
+
+                if (cancelled) return;
 
                 const result = await joinRoom({ roomId: roomId! });
 
@@ -264,49 +288,54 @@ export default function WouldYouRatherOnline() {
         };
     }, [roomId]);
 
+
+    const currentQuestionId = room?.questionId;
+
+    const hasEmbeddedRussian = Boolean(
+        room?.question?.ru?.a &&
+        room?.question?.ru?.b
+    );
+
     useEffect(() => {
         let cancelled = false;
 
-        setTranslation(null);
-        setTranslationError(false);
-        setTranslating(false);
-
-        const question = room?.question;
-
         if (
             language !== "ru" ||
-            !question ||
-            !room?.questionId ||
-            question.ru
+            !currentQuestionId ||
+            hasEmbeddedRussian
         ) {
             return;
         }
 
-        setTranslating(true);
+        const questionId = currentQuestionId;
 
-        translateQuestion({ questionId: room.questionId })
+        translateQuestion({ questionId })
             .then(({ data }) => {
                 if (!cancelled) {
-                    setTranslation(data.ru);
+                    setTranslation({
+                        questionId,
+                        status: "ready",
+                        ru: data.ru,
+                    });
                 }
             })
             .catch(error => {
                 console.error("Translation failed:", error);
 
                 if (!cancelled) {
-                    setTranslationError(true);
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setTranslating(false);
+                    setTranslation({
+                        questionId,
+                        status: "error",
+                    });
                 }
             });
 
         return () => {
             cancelled = true;
         };
-    }, [room?.questionId, language]);
+    }, [currentQuestionId, language, hasEmbeddedRussian]);
+
+
 
     async function handleCreate() {
         if (busy) return;
@@ -315,15 +344,17 @@ export default function WouldYouRatherOnline() {
         setError("");
 
         try {
-            await ensureAnonymousAuth();
+            await ensureWouldYouRatherHistory();
             const result = await createRoom();
 
             navigate(`/would-you-rather/room/${result.data.roomId}`);
         } catch (err) {
             setError(errorMessage(err));
+        } finally {
             setBusy(false);
         }
     }
+
 
     async function handleCopy() {
         try {
@@ -356,8 +387,25 @@ export default function WouldYouRatherOnline() {
         }
     }
 
+
     async function handleAnswer(choice: Choice) {
-        if (!roomId || !room || busy) return;
+        if (
+            !roomId ||
+            !room ||
+            !room.questionId ||
+            !answerKey ||
+            busy ||
+            hasAnswered ||
+            room.phase !== "answering" ||
+            waitingForRussian ||
+            answerLockRef.current === answerKey
+        ) {
+            return;
+        }
+
+        // Lock immediately, before any asynchronous work.
+        answerLockRef.current = answerKey;
+        setLockedAnswerKey(answerKey);
 
         setBusy(true);
         setError("");
@@ -366,14 +414,37 @@ export default function WouldYouRatherOnline() {
             await submitAnswer({
                 roomId,
                 round: room.round,
+                questionId: room.questionId,
                 choice,
             });
+
+            // Keep the answer locked even after the
+            // request finishes successfully.
+            // The next question has a different key.
+
         } catch (err) {
+            console.error("WYR answer submission failed", {
+                roomId,
+                round: room.round,
+                questionId: room.questionId,
+                error: err,
+            });
+
+            // Unlock on failure so the player can retry.
+            if (answerLockRef.current === answerKey) {
+                answerLockRef.current = null;
+            }
+
+            setLockedAnswerKey(current =>
+                current === answerKey ? null : current
+            );
+
             setError(errorMessage(err));
         } finally {
             setBusy(false);
         }
     }
+
 
     const myUid =
         room && playerNumber !== null
@@ -386,7 +457,30 @@ export default function WouldYouRatherOnline() {
 
     const question = room?.question;
 
-    const ru = question?.ru ?? translation;
+    const answerKey =
+        roomId &&
+            room?.questionId &&
+            question?.id === room.questionId
+            ? `${roomId}:${room.round}:${room.questionId}`
+            : null;
+
+    const answerLocked =
+        answerKey !== null &&
+        lockedAnswerKey === answerKey;
+
+    const currentTranslation =
+        translation?.questionId === room?.questionId
+            ? translation
+            : null;
+
+    const ru = hasEmbeddedRussian
+        ? question?.ru
+        : currentTranslation?.status === "ready"
+            ? currentTranslation.ru
+            : null;
+
+    const translationError =
+        currentTranslation?.status === "error";
 
     const hasRussian = Boolean(ru?.a && ru?.b);
 
@@ -394,16 +488,17 @@ export default function WouldYouRatherOnline() {
         language === "ru" &&
         Boolean(question) &&
         !hasRussian &&
-        !translationError &&
-        translating;
+        !translationError;
 
-    const optionA =
-        language === "ru" && hasRussian
+    const optionA = waitingForRussian
+        ? "…"
+        : language === "ru" && hasRussian
             ? ru?.a
             : question?.a;
 
-    const optionB =
-        language === "ru" && hasRussian
+    const optionB = waitingForRussian
+        ? "…"
+        : language === "ru" && hasRussian
             ? ru?.b
             : question?.b;
 
@@ -594,7 +689,9 @@ export default function WouldYouRatherOnline() {
                                             disabled={
                                                 busy ||
                                                 hasAnswered ||
-                                                isReveal ||
+                                                answerLocked ||
+                                                !answerKey ||
+                                                room.phase !== "answering" ||
                                                 waitingForRussian
                                             }
                                             onClick={() => handleAnswer("A")}
@@ -612,7 +709,9 @@ export default function WouldYouRatherOnline() {
                                             disabled={
                                                 busy ||
                                                 hasAnswered ||
-                                                isReveal ||
+                                                answerLocked ||
+                                                !answerKey ||
+                                                room.phase !== "answering" ||
                                                 waitingForRussian
                                             }
                                             onClick={() => handleAnswer("B")}
