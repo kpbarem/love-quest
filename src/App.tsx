@@ -8,6 +8,8 @@ import KevandraArcade from "./components/KevandraArcade";
 import Wavelength from "./components/Wavelength";
 import WavelengthOnline from "./components/WavelengthOnline";
 import WouldYouRatherOnline from "./components/WouldYouRatherOnline";
+import DrawYourLove from "./components/DrawYourLove";
+import DrawYourLoveOnline from "./components/DrawYourLoveOnline";
 
 export default function App() {
     return (
@@ -29,6 +31,20 @@ export default function App() {
             <Route
                 path="/would-you-rather/room/:roomId"
                 element={<WouldYouRatherOnline />}
+            />
+            <Route
+                path="/draw-your-love"
+                element={<DrawYourLove />}
+            />
+
+            <Route
+                path="/draw-your-love/online"
+                element={<DrawYourLoveOnline />}
+            />
+
+            <Route
+                path="/draw-your-love/room/:roomId"
+                element={<DrawYourLoveOnline />}
             />
         </Routes>
     );

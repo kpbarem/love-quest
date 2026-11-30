@@ -213,3 +213,13 @@
         padding: 20px;
     }
 }
+
+.arcade-game-draw {
+    background: #e7e1d5;
+}
+
+.arcade-draw-sketch {
+    width: 220px;
+    max-width: 80%;
+    height: 85%;
+}

@@ -543,3 +543,8 @@ export {
     syncWouldYouRatherHistory
 } from "./wouldYouRatherHistory";
 
+export {
+    createDrawYourLoveRoom,
+    joinDrawYourLoveRoom,
+} from "./drawYourLoveRooms";
+

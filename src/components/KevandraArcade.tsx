@@ -46,7 +46,61 @@ export default function KevandraArcade() {
                             <span className="arcade-play">PLAY →</span>
                         </div>
                     </Link>
+
+                    <Link to="/draw-your-love" className="arcade-game">
+                        <div className="arcade-game-art arcade-game-draw">
+                            <svg
+                                viewBox="0 0 220 140"
+                                className="arcade-draw-sketch"
+                                aria-hidden="true"
+                            >
+                                <rect
+                                    x="42"
+                                    y="12"
+                                    width="128"
+                                    height="116"
+                                    rx="3"
+                                    fill="#fffdf8"
+                                    stroke="#d2c7b6"
+                                    transform="rotate(-7 106 70)"
+                                />
+
+                                <path
+                                    d="M106 96 C28 45 78 20 106 54
+                   C136 20 184 45 106 96Z"
+                                    fill="none"
+                                    stroke="#b3473c"
+                                    strokeWidth="4"
+                                    strokeLinecap="round"
+                                />
+
+                                <path
+                                    d="M138 94 L191 22 L200 29
+                   L147 101 L134 108Z"
+                                    fill="#ceaf7a"
+                                    stroke="#292823"
+                                    strokeWidth="1.5"
+                                />
+
+                                <path
+                                    d="M134 108 L138 94 L147 101Z"
+                                    fill="#292823"
+                                />
+                            </svg>
+                        </div>
+
+                        <div className="arcade-game-details">
+                            <span className="arcade-game-label">
+                                THE ARTIST
+                            </span>
+                            <h2>Draw Your Love</h2>
+                            <span className="arcade-play">PLAY →</span>
+                        </div>
+                    </Link>
+
                 </section>
+
+
 
                 <footer className="arcade-footer">
                     🎵Let's play a love game. Play a love game🎵

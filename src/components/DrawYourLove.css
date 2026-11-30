@@ -1,0 +1,383 @@
+
+.dyl-page {
+    min-height: 100dvh;
+    padding: 32px 20px 48px;
+    background: #f1eee7;
+    color: #292823;
+}
+
+.dyl-shell {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+}
+
+.dyl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+}
+
+.dyl-header a {
+    color: #746f65;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+}
+
+.dyl-header a:hover {
+    color: #292823;
+}
+
+.dyl-languages {
+    display: flex;
+    gap: 4px;
+}
+
+.dyl-languages button {
+    border: none;
+    background: transparent;
+    color: #928b80;
+    border-radius: 0;
+    padding: 8px 10px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.dyl-languages button.active {
+    color: #292823;
+    font-weight: 700;
+    border-bottom: 1px solid #292823;
+}
+
+.dyl-card {
+    padding: clamp(12px, 3vw, 32px);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    text-align: center;
+    box-shadow: none;
+}
+
+.dyl-icon {
+    font-size: 34px;
+    margin-bottom: 16px;
+}
+
+.dyl-card h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(32px, 6vw, 48px);
+    font-weight: 400;
+    letter-spacing: -1.5px;
+    margin: 0;
+    color: #292823;
+}
+
+.dyl-card h2 {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: left;
+    color: #746f65;
+    margin: 36px 0 12px;
+}
+
+.dyl-subtitle {
+    color: #746f65;
+    font-size: 14px;
+    margin: 12px 0;
+    line-height: 1.6;
+}
+
+.dyl-dedication {
+    color: #bb4a42;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-style: bold;
+    margin-top: 14px;
+}
+
+.dyl-board {
+    overflow: hidden;
+    border: 1px solid #c9c3b8;
+    border-radius: 4px;
+    background: #fffdf8;
+    box-shadow: 0 3px 8px #29282308;
+}
+
+.dyl-board svg {
+    border-radius: 0 !important;
+}
+
+.dyl-palette {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 24px 0 20px;
+}
+
+.dyl-color {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #29282315;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.dyl-color:hover {
+    transform: scale(1.1);
+}
+
+.dyl-color.selected {
+    outline: 1.5px solid #292823;
+    outline-offset: 4px;
+}
+
+.dyl-brush {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-size: 13px;
+    color: #746f65;
+    margin-bottom: 24px;
+}
+
+.dyl-brush input {
+    flex: 1;
+    min-width: 0;
+    max-width: 220px;
+    accent-color: #34332f;
+    cursor: pointer;
+}
+
+.dyl-brush-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #d8d1c5;
+    border-radius: 4px;
+    background: #fffdf8;
+}
+
+.dyl-brush-preview span {
+    display: block;
+    border-radius: 50%;
+}
+
+.dyl-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.dyl-tools button {
+    flex: 1;
+    min-width: 90px;
+    max-width: 160px;
+    padding: 11px 16px;
+    border: 1px solid #ccc5b9;
+    border-radius: 4px;
+    background: transparent;
+    color: #514c43;
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+        background 0.15s,
+        border-color 0.15s;
+}
+
+.dyl-tools button:hover:not(:disabled) {
+    background: #e5e0d6;
+    border-color: #a9a194;
+}
+
+.dyl-tools button.active {
+    background: #292823;
+    border-color: #292823;
+    color: #fffdf8;
+}
+
+.dyl-tools button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.dyl-hint {
+    color: #928b80;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 14px;
+    margin-top: 28px;
+}
+
+.dyl-page button:focus-visible,
+.dyl-page a:focus-visible,
+.dyl-page input:focus-visible {
+    outline: 2px solid #ad594c;
+    outline-offset: 4px;
+}
+
+@media (max-width: 480px) {
+    .dyl-page {
+        padding: 20px 12px 32px;
+    }
+
+    .dyl-card {
+        padding: 12px 0;
+    }
+
+    .dyl-header {
+        margin-bottom: 20px;
+    }
+
+    .dyl-palette {
+        gap: 11px;
+    }
+
+    .dyl-color {
+        width: 26px;
+        height: 26px;
+    }
+
+    .dyl-tools {
+        gap: 6px;
+    }
+}
+
+
+.dyl-lobby-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 32px;
+}
+
+.dyl-primary,
+.dyl-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 24px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.dyl-primary {
+    border: 1px solid #292823;
+    background: #292823;
+    color: #fffdf8;
+}
+
+.dyl-primary:hover:not(:disabled) {
+    background: #45413b;
+}
+
+.dyl-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.dyl-secondary {
+    border: 1px solid #ccc5b9;
+    background: transparent;
+    color: #514c43;
+}
+
+.dyl-secondary:hover {
+    background: #e5e0d6;
+}
+
+.dyl-lobby {
+    max-width: 480px;
+    margin: 36px auto 0;
+}
+
+.dyl-players {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 24px 0;
+    border-top: 1px solid #c9c3b8;
+    border-bottom: 1px solid #c9c3b8;
+}
+
+.dyl-player {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.dyl-player strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.dyl-player span {
+    font-size: 12px;
+}
+
+.dyl-joined {
+    color: #53755a;
+}
+
+.dyl-not-joined {
+    color: #928b80;
+}
+
+.dyl-lobby-message {
+    font-size: 14px;
+    color: #746f65;
+    margin: 24px 0;
+}
+
+.dyl-ready {
+    margin-top: 28px;
+    color: #292823;
+}
+
+.dyl-ready strong {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+    font-weight: 400;
+}
+
+.dyl-ready p {
+    color: #746f65;
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+.dyl-error {
+    font-size: 13px;
+    color: #b3473c;
+    margin-top: 20px;
+}
+
+.dyl-shared-board {
+    width: 100%;
+    margin-top: 32px;
+}
+
+.dyl-sync-status {
+    color: #746f65;
+    font-size: 11px;
+    margin: 16px 0 0;
+    letter-spacing: 0.3px;
+}
+
