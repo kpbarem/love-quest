@@ -23,13 +23,16 @@ import {
     functions,
     ensureAnonymousAuth,
 } from "../lib/firebase";
-import DrawYourLoveSharedBoard from "./DrawYourLoveSharedBoard";
+import DrawYourLoveRound, {
+    type DrawRoundState,
+} from "./DrawYourLoveRound";
+
 
 import "./DrawYourLove.css";
 
 type Language = "en" | "ru";
 
-type Room = {
+type Room = DrawRoundState & {
     players: string[];
     hostUid: string;
     guestUid: string | null;
@@ -394,30 +397,30 @@ export default function DrawYourLoveOnline() {
                                 </>
                             )}
 
-                            {room.status === "ready" && (
-                                <div className="dyl-ready">
-                                    <strong>
-                                        {t.ready}
-                                    </strong>
+                            {room.status === "ready" &&
+                                room.phase === "lobby" && (
+                                    <div className="dyl-ready">
+                                        <strong>
+                                            {t.ready}
+                                        </strong>
 
-                                    <p>
-                                        {isArtist
-                                            ? t.youDraw
-                                            : t.youGuess}
-                                    </p>
-                                </div>
-                            )}
+                                        <p>
+                                            {isArtist
+                                                ? t.youDraw
+                                                : t.youGuess}
+                                        </p>
+                                    </div>
+                                )}
                         </div>
                     )}
                     {roomId &&
                         !loading &&
-                        room?.status === "ready" &&
-                        room.phase === "lobby" && (
-                            <DrawYourLoveSharedBoard
-                                key={`${roomId}:practice`}
+                        room?.status === "ready" && (
+                            <DrawYourLoveRound
+                                key={`${roomId}:${room.round}`}
                                 roomId={roomId}
-                                boardId="practice"
-                                canDraw={isArtist}
+                                room={room}
+                                isArtist={isArtist}
                                 language={language}
                             />
                         )}

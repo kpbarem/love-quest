@@ -548,3 +548,10 @@ export {
     joinDrawYourLoveRoom,
 } from "./drawYourLoveRooms";
 
+export {
+    startDrawYourLoveRound,
+    getDrawYourLovePrompt,
+    submitDrawYourLoveGuess,
+    resolveDrawYourLoveRound,
+} from "./drawYourLoveGame";
+

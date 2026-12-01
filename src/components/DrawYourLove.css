@@ -381,3 +381,159 @@
     letter-spacing: 0.3px;
 }
 
+
+.dyl-game {
+    width: 100%;
+    margin-top: 28px;
+}
+
+.dyl-score {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #c9c3b8;
+    color: #746f65;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dyl-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.dyl-prompt span,
+.dyl-latest-guess span,
+.dyl-reveal span {
+    color: #746f65;
+    font-size: 12px;
+}
+
+.dyl-prompt strong {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 400;
+    color: #292823;
+}
+
+.dyl-guess-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.dyl-guess-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 14px;
+    background: #fffdf8;
+    color: #292823;
+    border: 1px solid #c9c3b8;
+    border-radius: 4px;
+    font-size: 16px;
+}
+
+.dyl-guess-form input::placeholder {
+    color: #928b80;
+}
+
+.dyl-latest-guess {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0 16px;
+    padding: 16px;
+    background: #e9e4da;
+    border-radius: 4px;
+}
+
+.dyl-latest-guess strong {
+    color: #292823;
+    font-size: 18px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.dyl-round-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.dyl-category {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #746f65;
+}
+
+.dyl-category select {
+    padding: 11px 14px;
+    border: 1px solid #c9c3b8;
+    border-radius: 4px;
+    background: #fffdf8;
+    color: #292823;
+    font-size: 14px;
+}
+
+.dyl-reveal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-top: 20px;
+}
+
+.dyl-reveal h2 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #53755a;
+}
+
+.dyl-reveal strong {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 23px;
+    font-weight: 400;
+    color: #292823;
+}
+
+.dyl-reveal p {
+    color: #b3473c;
+    font-size: 16px;
+    margin: 4px 0 0;
+}
+
+.dyl-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+    .dyl-guess-form {
+        flex-direction: column;
+    }
+
+    .dyl-round-actions {
+        gap: 8px;
+    }
+
+    .dyl-score {
+        font-size: 12px;
+    }
+}
+
+
