@@ -47,10 +47,12 @@ export type DrawRoundState = {
     revealedPrompt?: Prompt | null;
 
     revealReason?:
-        | "correct"
-        | "accepted"
-        | "skipped"
-        | null;
+    | "correct"
+    | "accepted"
+    | "skipped"
+    | null;
+
+    savedDrawingRound?: number;
 };
 
 type Props = {
@@ -97,18 +99,29 @@ const resolveRound = httpsCallable<
     { success: boolean }
 >(functions, "resolveDrawYourLoveRound");
 
+const saveDrawing = httpsCallable<
+    {
+        roomId: string;
+        round: number;
+    },
+    {
+        galleryId: string;
+        alreadySaved: boolean;
+    }
+>(functions, "saveDrawYourLoveDrawing");
+
 const categories: {
     id: Category;
     en: string;
     ru: string;
 }[] = [
-    { id: "random", en: "Random", ru: "Случайные" },
-    { id: "classic", en: "Classic", ru: "Классика" },
-    { id: "funny", en: "Funny", ru: "Смешные" },
-    { id: "romantic", en: "Romantic", ru: "Романтика" },
-    { id: "spooky", en: "Spooky", ru: "Жуткие" },
-    { id: "impossible", en: "Impossible", ru: "Невозможные" },
-];
+        { id: "random", en: "Random", ru: "Случайные" },
+        { id: "classic", en: "Classic", ru: "Классика" },
+        { id: "funny", en: "Funny", ru: "Смешные" },
+        { id: "romantic", en: "Romantic", ru: "Романтика" },
+        { id: "spooky", en: "Spooky", ru: "Жуткие" },
+        { id: "impossible", en: "Impossible", ru: "Невозможные" },
+    ];
 
 const text = {
     en: {
@@ -130,6 +143,8 @@ const text = {
         skipped: "Round skipped",
         answer: "The answer was",
         working: "Working...",
+        saveDrawing: "Save Drawing ♡",
+        drawingSaved: "Drawing Saved ✓",
     },
 
     ru: {
@@ -151,6 +166,8 @@ const text = {
         skipped: "Раунд пропущен",
         answer: "Правильный ответ",
         working: "Подождите...",
+        saveDrawing: "Сохранить рисунок ♡",
+        drawingSaved: "Рисунок сохранён ✓",
     },
 };
 
@@ -198,6 +215,13 @@ export default function DrawYourLoveRound({
         useState<DrawRoundState["phase"] | null>(null);
 
     const [error, setError] = useState("");
+
+    const [savedLocally, setSavedLocally] =
+        useState(false);
+
+    const drawingSaved =
+        savedLocally ||
+        room.savedDrawingRound === round;
 
     const transitionPending =
         pendingPhase === phase;
@@ -346,6 +370,27 @@ export default function DrawYourLoveRound({
             });
 
             return true;
+        });
+    }
+
+    function handleSave() {
+        if (
+            phase !== "reveal" ||
+            drawingSaved
+        ) {
+            return;
+        }
+
+        void runAction(async () => {
+            await saveDrawing({
+                roomId,
+                round,
+            });
+
+            setSavedLocally(true);
+
+            // Saving does not change the game phase.
+            return false;
         });
     }
 
@@ -515,6 +560,25 @@ export default function DrawYourLoveRound({
                         onClick={handleSkip}
                     >
                         {t.skip}
+                    </button>
+                </div>
+            )}
+
+            {phase === "reveal" && (
+                <div className="dyl-save-actions">
+                    <button
+                        type="button"
+                        className={
+                            drawingSaved
+                                ? "dyl-save-button saved"
+                                : "dyl-save-button"
+                        }
+                        disabled={disabled || drawingSaved}
+                        onClick={handleSave}
+                    >
+                        {drawingSaved
+                            ? t.drawingSaved
+                            : t.saveDrawing}
                     </button>
                 </div>
             )}

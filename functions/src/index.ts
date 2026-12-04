@@ -555,3 +555,7 @@ export {
     resolveDrawYourLoveRound,
 } from "./drawYourLoveGame";
 
+export {
+    saveDrawYourLoveDrawing,
+} from "./drawYourLoveGallery";
+

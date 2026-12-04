@@ -537,3 +537,109 @@
 }
 
 
+.dyl-save-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+.dyl-save-button {
+    padding: 12px 22px;
+    border: 1px solid #b3473c;
+    border-radius: 4px;
+    background: transparent;
+    color: #b3473c;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.dyl-save-button:hover:not(:disabled) {
+    background: #b3473c0d;
+}
+
+.dyl-save-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.dyl-save-button.saved {
+    color: #53755a;
+    border-color: #53755a;
+    opacity: 1;
+}
+
+.dyl-gallery-count {
+    color: #746f65;
+    font-size: 13px;
+    margin: 18px 0 32px;
+}
+
+.dyl-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        2,
+        minmax(0, 1fr)
+    );
+    gap: 24px;
+}
+
+.dyl-gallery-item {
+    min-width: 0;
+    padding: 10px;
+    background: #fffdf8;
+    border: 1px solid #c9c3b8;
+    border-radius: 3px;
+}
+
+.dyl-gallery-art {
+    overflow: hidden;
+    border: 1px solid #e2ddd3;
+    background: #fffdf8;
+}
+
+.dyl-gallery-art svg {
+    border-radius: 0 !important;
+}
+
+.dyl-gallery-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px 6px 8px;
+    text-align: left;
+}
+
+.dyl-gallery-details h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19px;
+    font-weight: 400;
+    color: #292823;
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+}
+
+.dyl-gallery-details span {
+    font-size: 12px;
+    color: #746f65;
+}
+
+.dyl-gallery-details time {
+    font-size: 11px;
+    color: #928b80;
+}
+
+@media (max-width: 540px) {
+    .dyl-gallery-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .dyl-gallery-details h3 {
+        font-size: 18px;
+    }
+}
+
+
+

@@ -154,6 +154,15 @@ export default function DrawYourLove() {
                                 ? "Играть вдвоём"
                                 : "Play Together"}
                         </Link>
+
+                        <Link
+                            to="/draw-your-love/gallery"
+                            className="dyl-secondary"
+                        >
+                            {language === "ru"
+                                ? "Наши рисунки"
+                                : "Our Drawings"}
+                        </Link>
                     </div>
 
                     <h2>{t.practice}</h2>
