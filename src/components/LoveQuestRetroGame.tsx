@@ -681,7 +681,7 @@ export default function LoveQuestRetroGame() {
         </section>
 
         <section className="rounded-3xl border-4 border-white/70 bg-black/50 shadow-2xl p-4 sm:p-6">
-          <div className="grid sm:grid-cols-4 gap-4 mb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
             <div className="rounded-2xl bg-slate-950/80 border-2 border-white/20 p-4">
               <div className="text-slate-400 text-sm">PLAYER</div>
               <div className="text-3xl mt-2">{player.avatar} {player.name}</div>
