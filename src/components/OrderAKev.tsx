@@ -273,7 +273,7 @@ export default function OrderAKev() {
                           src={kev.image}
                           alt={kev.name}
                           style={{
-                            objectPosition: kev.id === "bookstore" ? "center 20%" : undefined,
+                            objectPosition: kev.id === "bookstore" ? "center 15%" : undefined,
                           }}
                           className="kev-image"
                         />
