@@ -38,7 +38,7 @@ export const kevOptions: KevOption[] = [
     name: "Bookstore Kev",
     emoji: "📖",
     description:
-      "Fantasy books, and literary talks with tea.",
+      "Let's wander through a bookstore, find something awesome, and spend an afternoon discussing it over tea.",
     image: "/images/kev/bookstore-kev.png",
   },
   {
