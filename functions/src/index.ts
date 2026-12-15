@@ -28,6 +28,7 @@ const VALID_KEVS = [
   "regular",
   "travel",
   "teacher",
+  "bookstore",
 ];
 
 const VALID_ACTIVITIES = [
@@ -62,6 +63,8 @@ const kevNames: Record<string, string> = {
   musical: "🎸 musical Kev",
   regular: "❤️ Regular Kev",
   teacher: "📚 Teacher Kev",
+  cooking: "👨‍🍳 Cooking Kev",
+  bookstore: "📖 Bookstore Kev",
 };
 
 const activityNames: Record<string, string> = {
@@ -513,49 +516,49 @@ async function answerCallback(
 export { generateWouldYouRather } from "./wouldYouRather";
 export { translateWouldYouRather } from "./translateWouldYouRather";
 export {
-    createWavelengthRoom,
-    joinWavelengthRoom,
+  createWavelengthRoom,
+  joinWavelengthRoom,
 } from "./wavelengthRooms";
 
 export {
-    getWavelengthTarget,
-    submitWavelengthClue,
-    submitWavelengthGuess,
-    nextWavelengthRound,
+  getWavelengthTarget,
+  submitWavelengthClue,
+  submitWavelengthGuess,
+  nextWavelengthRound,
 } from "./wavelengthGame";
 
 
 export {
-    createWouldYouRatherRoom,
-    joinWouldYouRatherRoom,
+  createWouldYouRatherRoom,
+  joinWouldYouRatherRoom,
 } from "./wouldYouRatherRooms";
 
 export {
-    nextWouldYouRatherRound,
-    submitWouldYouRatherAnswer,
-    nextSoloWouldYouRatherQuestion
+  nextWouldYouRatherRound,
+  submitWouldYouRatherAnswer,
+  nextSoloWouldYouRatherQuestion
 } from "./wouldYouRatherGame";
 
 
 export { deleteScrapbookBook } from "./deleteScrapbookBook";
 
 export {
-    syncWouldYouRatherHistory
+  syncWouldYouRatherHistory
 } from "./wouldYouRatherHistory";
 
 export {
-    createDrawYourLoveRoom,
-    joinDrawYourLoveRoom,
+  createDrawYourLoveRoom,
+  joinDrawYourLoveRoom,
 } from "./drawYourLoveRooms";
 
 export {
-    startDrawYourLoveRound,
-    getDrawYourLovePrompt,
-    submitDrawYourLoveGuess,
-    resolveDrawYourLoveRound,
+  startDrawYourLoveRound,
+  getDrawYourLovePrompt,
+  submitDrawYourLoveGuess,
+  resolveDrawYourLoveRound,
 } from "./drawYourLoveGame";
 
 export {
-    saveDrawYourLoveDrawing,
+  saveDrawYourLoveDrawing,
 } from "./drawYourLoveGallery";
 

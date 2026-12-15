@@ -7,7 +7,8 @@ export type KevType =
   | "regular"
   | "travel"
   | "teacher"
-  | "cooking";
+  | "cooking"
+  | "bookstore";
 
 export type KevOption = {
   id: KevType;
@@ -32,6 +33,14 @@ export type ExtraOption = {
 };
 
 export const kevOptions: KevOption[] = [
+  {
+    id: "bookstore",
+    name: "Bookstore Kev",
+    emoji: "📖",
+    description:
+      "Fantasy books, and literary talks with tea.",
+    image: "/images/kev/bookstore-kev.png",
+  },
   {
     id: "travel",
     name: "Travel Kev",
