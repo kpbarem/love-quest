@@ -334,3 +334,100 @@
     padding: 28px 12px;
   }
 }
+
+/* Audio verification control */
+
+.captcha-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.captcha-icon-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: #738399;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.captcha-icon-button:hover {
+  background: #eef2f7;
+  color: #3478d8;
+}
+
+.captcha-icon-button:focus-visible {
+  outline: 2px solid #3478d8;
+}
+
+/* Audio challenge */
+
+.captcha-audio-content {
+  padding: 24px 16px;
+}
+
+.captcha-audio-player {
+  display: block;
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.captcha-audio-content h3 {
+  color: #263445;
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.captcha-verify-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Audio answer options */
+
+.captcha-audio-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.captcha-audio-answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  background: #f8fafc;
+  border: 1px solid #d5dfe9;
+  border-radius: 4px;
+  color: #415a75;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.captcha-audio-answer:hover {
+  background: #eef2f7;
+}
+
+.captcha-audio-answer.selected {
+  background: #eaf2ff;
+  border-color: #3478d8;
+  color: #263445;
+}
+
+.captcha-audio-answer input {
+  accent-color: #3478d8;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
