@@ -12,7 +12,7 @@ type Destination = {
   subtitle: string;
   emoji: string;
   sky: string;
-  scene: "moscow" | "batumi" | "goldenGate" | "moon";
+  scene: "moscow" | "batumi" | "goldenGate" | "moon" | "winter";
 };
 
 type PlayerKey = "kevin" | "alexandra";
@@ -65,6 +65,13 @@ const destinations: Destination[] = [
     sky: "from-slate-950 via-indigo-950 to-black",
     scene: "moon",
   },
+  {
+    name: "Winter Wonderland",
+    subtitle: "A snowy path to somewhere warm, together.",
+    emoji: "🏡",
+    sky: "from-slate-950 via-indigo-950 to-cyan-950",
+    scene: "winter",
+  },
 
 ];
 
@@ -89,6 +96,12 @@ function makeLevel(destinationIndex: number) {
       return "empty";
     }
 
+    if (destination.scene === "winter") {
+      if ([4, 9, 13].includes(i)) return "уёбок";
+      if ([2, 6, 8, 11, 15].includes(i)) return "star";
+      return "empty";
+    }
+
     if ([4, 9, 13].includes(i)) return "уёбок";
     if ((i + destinationIndex) % 2 === 0) return "butterfly";
     return "empty";
@@ -96,7 +109,271 @@ function makeLevel(destinationIndex: number) {
 }
 
 
-function LevelScenery({ scene }: { scene: Destination["scene"] }) {
+function LevelScenery({
+  scene,
+  stars = 0,
+  skyLit = false,
+}: {
+  scene: Destination["scene"];
+  stars?: number;
+  skyLit?: boolean;
+}) {
+  if (scene === "winter") {
+    return (
+      <>
+        {/* Night sky */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#080d25] via-[#172044] to-[#304567]" />
+
+        {/* Stars */}
+        <div
+          className="absolute inset-0 opacity-70"
+          style={{
+            backgroundImage: `
+              radial-gradient(circle at 12% 15%, white 1px, transparent 2px),
+              radial-gradient(circle at 28% 28%, white 1px, transparent 2px),
+              radial-gradient(circle at 43% 10%, white 1px, transparent 2px),
+              radial-gradient(circle at 61% 23%, white 1px, transparent 2px),
+              radial-gradient(circle at 78% 12%, white 1px, transparent 2px),
+              radial-gradient(circle at 91% 32%, white 1px, transparent 2px)
+            `,
+          }}
+        />
+
+        {/* Northern lights — star collection will brighten these later */}
+        <motion.div
+          animate={{
+            x: [-12, 12, -12],
+            skewX: [-8, 8, -8],
+            opacity: skyLit ? 1 : 0.15 + Math.min(stars, 5) * 0.11,
+            filter: skyLit
+              ? "brightness(1.8) saturate(1.5)"
+              : "brightness(1) saturate(1)",
+          }}
+          transition={{
+            x: {
+              duration: 14,
+              repeat: Infinity,
+              ease: "easeInOut",
+            },
+            skewX: {
+              duration: 14,
+              repeat: Infinity,
+              ease: "easeInOut",
+            },
+            opacity: {
+              duration: 1.2,
+              ease: "easeInOut",
+            },
+            filter: {
+              duration: 1.2,
+              ease: "easeInOut",
+            },
+          }}
+          className="absolute -top-8 -left-[10%] w-[120%] h-56 blur-xl"
+          style={{
+            background:
+              "repeating-linear-gradient(105deg, transparent 0%, rgba(52,211,153,0.7) 12%, rgba(45,212,191,0.5) 20%, rgba(167,139,250,0.6) 28%, transparent 38%)",
+            maskImage:
+              "linear-gradient(to bottom, transparent, black 30%, black 65%, transparent)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent, black 30%, black 65%, transparent)",
+          }}
+        />
+
+        {/* Distant snowy mountains */}
+        <svg
+          className="absolute inset-0 w-full h-full"
+          viewBox="0 0 1000 400"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 245 L100 135 L170 205 L300 80 L420 210 L520 120 L650 220 L790 95 L900 205 L1000 140 L1000 400 L0 400 Z"
+            fill="#52658e"
+          />
+          <path
+            d="M100 135 L65 174 L100 162 L120 178 L135 169 Z
+               M300 80 L240 145 L277 131 L300 150 L319 125 L355 145 Z
+               M520 120 L480 160 L510 151 L530 170 L550 151 Z
+               M790 95 L735 160 L773 140 L798 157 L816 132 L840 152 Z
+               M1000 140 L960 182 L987 169 L1000 180 Z"
+            fill="#e0e7ff"
+          />
+          <path
+            d="M0 260 L155 205 L265 270 L430 190 L590 275 L735 205 L890 265 L1000 220 L1000 400 L0 400 Z"
+            fill="#293e61"
+          />
+        </svg>
+
+        {/* Frozen lake */}
+        <div
+          className="absolute left-0 right-0 bottom-36 h-16"
+          style={{
+            background:
+              "linear-gradient(to bottom, #365778, #7ba6ba 60%, #b8d6e0)",
+          }}
+        >
+          <div className="absolute top-3 left-[20%] w-[30%] h-px bg-cyan-100/30" />
+          <div className="absolute top-7 left-[45%] w-[35%] h-px bg-cyan-100/20" />
+          <div className="absolute top-11 left-[10%] w-[45%] h-px bg-white/20" />
+        </div>
+
+        {/* Snow-covered pines */}
+        <svg
+          className="absolute left-0 right-0 bottom-36 w-full h-40"
+          viewBox="0 0 1000 160"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {[35, 105, 195, 670, 745, 960].map((x, i) => {
+            const height = [110, 145, 95, 100, 135, 150][i];
+            const top = 160 - height;
+
+            return (
+              <g key={x}>
+                <rect
+                  x={x - 4}
+                  y={top + 30}
+                  width="8"
+                  height={height - 30}
+                  fill="#493b43"
+                />
+                <path
+                  d={`M${x} ${top}
+                      L${x - 22} ${top + height * 0.4}
+                      L${x - 12} ${top + height * 0.4}
+                      L${x - 34} ${top + height * 0.7}
+                      L${x - 22} ${top + height * 0.7}
+                      L${x - 46} 155
+                      L${x + 46} 155
+                      L${x + 22} ${top + height * 0.7}
+                      L${x + 34} ${top + height * 0.7}
+                      L${x + 12} ${top + height * 0.4}
+                      L${x + 22} ${top + height * 0.4} Z`}
+                  fill="#173b46"
+                />
+                <path
+                  d={`M${x} ${top}
+                      L${x - 22} ${top + height * 0.4}
+                      L${x - 7} ${top + height * 0.35}
+                      L${x} ${top + height * 0.4}
+                      L${x + 8} ${top + height * 0.34}
+                      L${x + 22} ${top + height * 0.4} Z`}
+                  fill="#e2edf5"
+                />
+                <path
+                  d={`M${x - 12} ${top + height * 0.43}
+                      L${x - 34} ${top + height * 0.7}
+                      L${x - 10} ${top + height * 0.64}
+                      L${x + 5} ${top + height * 0.7}
+                      L${x + 34} ${top + height * 0.7}
+                      L${x + 12} ${top + height * 0.43}
+                      L${x} ${top + height * 0.51} Z`}
+                  fill="#c5d9e9"
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Cabin */}
+        <div
+          className="absolute bottom-36 w-28 sm:w-36 h-32"
+          style={{
+            right: "calc(1.5rem + (100% - 3rem) / 34 - 2.125rem)",
+          }}
+        >
+          {/* Chimney smoke */}
+          {[0, 1, 2].map((i) => (
+            <motion.div
+              key={i}
+              initial={{ y: 0, x: 0, opacity: 0 }}
+              animate={{
+                y: -55,
+                x: 15,
+                opacity: [0, 0.3, 0],
+                scale: [0.6, 1.8],
+              }}
+              transition={{
+                duration: 4,
+                delay: i * 1.3,
+                repeat: Infinity,
+                ease: "easeOut",
+              }}
+              className="absolute right-6 top-0 w-5 h-5 rounded-full bg-slate-200 blur-sm"
+            />
+          ))}
+
+          <div className="absolute right-5 top-2 w-5 h-10 bg-stone-600 border-t-4 border-slate-100" />
+
+          <div
+            className="absolute inset-x-2 bottom-0 h-20 border-4 border-[#38252c]"
+            style={{
+              background:
+                "repeating-linear-gradient(to bottom, #735047 0px, #735047 9px, #493139 9px, #493139 12px)",
+            }}
+          />
+
+          <div
+            className="absolute left-0 right-0 top-0 h-16 bg-[#e3edf8]"
+            style={{
+              clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
+            }}
+          />
+          <div
+            className="absolute left-2 right-2 top-3 h-14 bg-[#493139]"
+            style={{
+              clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
+            }}
+          />
+
+          {/* Warm window */}
+          <div
+            className="absolute left-5 bottom-7 w-8 h-9 border-4 border-[#493139] bg-amber-200"
+            style={{
+              boxShadow: "0 0 24px 8px rgba(251,191,36,0.35)",
+            }}
+          >
+            <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-amber-800" />
+            <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-amber-800" />
+          </div>
+
+          <div className="absolute right-5 bottom-0 w-7 h-12 bg-[#362831] border-2 border-[#966e58]">
+            <div className="absolute right-1 top-6 w-1 h-1 rounded-full bg-amber-300" />
+          </div>
+        </div>
+
+        {/* Snowy ground and playable trail */}
+        <div className="absolute left-0 right-0 bottom-0 h-36 bg-[#d9e7f3] border-t-4 border-white" />
+        <div className="absolute left-0 right-0 bottom-24 h-16 bg-[#b4cbdc] border-y-4 border-[#eaf3fa]" />
+        <div className="absolute left-0 right-0 bottom-0 h-24 bg-gradient-to-b from-[#d9e7f3] to-[#a9c2d9]" />
+
+        {/* Falling snow */}
+        <div className="absolute inset-0 pointer-events-none">
+          {Array.from({ length: 22 }).map((_, i) => (
+            <motion.div
+              key={i}
+              initial={{ y: -20 }}
+              animate={{ y: 440 }}
+              transition={{
+                duration: 7 + (i % 5),
+                delay: -(i * 0.73),
+                repeat: Infinity,
+                ease: "linear",
+              }}
+              className="absolute top-0 rounded-full bg-white"
+              style={{
+                left: `${(i * 47 + 7) % 100}%`,
+                width: i % 3 === 0 ? 4 : 2,
+                height: i % 3 === 0 ? 4 : 2,
+                opacity: 0.35 + (i % 3) * 0.2,
+              }}
+            />
+          ))}
+        </div>
+      </>
+    );
+  }
   if (scene === "moscow") {
     return (
       <>
@@ -326,6 +603,7 @@ export default function LoveQuestRetroGame() {
   const [specialUsed, setSpecialUsed] = useState(false);
   const [specialActive, setSpecialActive] = useState(false);
   const [destroyedEnemies, setDestroyedEnemies] = useState<Record<string, boolean>>({});
+  const [winterSkyLit, setWinterSkyLit] = useState(false);
 
   const destination = destinations[destinationIndex];
   const player = players[selectedPlayer];
@@ -339,6 +617,7 @@ export default function LoveQuestRetroGame() {
   const [lastJumpTime, setLastJumpTime] = useState(0);
   const [moonUnlocked, setMoonUnlocked] = useState(false);
   const moonAudioRef = useRef<HTMLAudioElement | null>(null);
+  const gameViewportRef = useRef<HTMLDivElement | null>(null);
   const [kisses, setKisses] = useState(() => {
     return Number(localStorage.getItem("batumiKisses") ?? 0);
   });
@@ -355,6 +634,7 @@ export default function LoveQuestRetroGame() {
     setPosition(0);
     setButterflies(0);
     setHearts(5);
+    setWinterSkyLit(false);
 
     if (nextDestination.scene === "moon") {
       setMessage("LUNAR COMMAND ALERT: KEVANDRA HAS BREACHED LUNAR SURFACE. PICNIC IMMINENT🌙🧺❤️");
@@ -397,6 +677,15 @@ export default function LoveQuestRetroGame() {
       return;
     }
 
+    if (tile === "star" && !collected[key]) {
+      setButterflies((b) => b + 1);
+      setCollected((prev) => ({ ...prev, [key]: true }));
+      setMessage(
+        "A little more light in our winter sky. Star collected. ⭐"
+      );
+      return;
+    }
+
     if (tile === "butterfly" && !collected[key]) {
       setButterflies((b) => b + 1);
       setCollected((prev) => ({ ...prev, [key]: true }));
@@ -405,19 +694,35 @@ export default function LoveQuestRetroGame() {
     }
 
     if (tile === "уёбок") {
+      const isWinter = destination.scene === "winter";
+
       if (jumped) {
-        setMessage("Clean jump. Уёбок avoided. Absolutely no bad vibes today.");
+        setMessage(
+          isWinter
+            ? "Зимний уёбок avoided. Stay frosty, you little jerk. ❄️"
+            : "Clean jump. Уёбок avoided. Nice work!."
+        );
         return;
       }
 
       setHearts((h) => {
         const nextHearts = h - 1;
+
         if (nextHearts <= 0) {
           setGameOver(true);
-          setMessage("The уёбок energy was too strong. Restart and protect yourself");
+          setMessage(
+            isWinter
+              ? "The winter уёбки ruined our romantic walk. Unacceptable. Time for another attempt. ❄️"
+              : "The уёбок energy was too strong. Restart and protect yourself"
+          );
         } else {
-          setMessage("An уёбок appeared. -1 heart. Ну и мудак!");
+          setMessage(
+            isWinter
+              ? "A winter уёбок got you. Frozen heart, terrible personality. −1 heart. ⛄"
+              : "An уёбок appeared. -1 heart. Ну и мудак!"
+          );
         }
+
         return Math.max(0, nextHearts);
       });
       return;
@@ -429,6 +734,10 @@ export default function LoveQuestRetroGame() {
       if (destination.scene === "goldenGate") {
         setGamePhase("boss");
         setMessage("TAKE HEED! Boss уёбок descends from thunderous clouds. Double jump or use your special!");
+      } else if (destination.scene === "winter") {
+        setMessage(
+          `The cabin is warm, and ${player.partner} is waiting. One more thing before we go inside… Press X to light up the sky. ✨`
+        );
       } else if (destination.scene === "moon") {
         setMessage("Moon Picnic complete. Misssion status: SUCCESS. Love you to the moon and back. 🌙❤️");
       } else {
@@ -438,7 +747,11 @@ export default function LoveQuestRetroGame() {
       return;
     }
 
-    setMessage("The path seems peaceful but take heed!");
+    setMessage(
+      destination.scene === "winter"
+        ? "Snow underfoot, stars overhead, and someone waiting to warm your hands. ❄️"
+        : "The path seems peaceful but take heed!"
+    );
   }
 
   function move(direction: 1 | -1) {
@@ -471,7 +784,15 @@ export default function LoveQuestRetroGame() {
     setIsJumping(true);
     setJumpStart(position);
     setJumpEnd(next);
-    setMessage(skippedTile === "уёбок" ? "Jump! You sailed over the уёбок like a love ninja." : "Jump! Stylish, possibly unnecessary, still cool.");
+    setMessage(
+      destination.scene === "winter"
+        ? skippedTile === "уёбок"
+          ? "Jump! Уёбок below. Northern lights above. Excellent priorities. ❄️"
+          : "A little hop through the snow. You're so ... cool 😉"
+        : skippedTile === "уёбок"
+          ? "Jump! You sailed over the уёбок like a love ninja."
+          : "Jump! Stylish, possibly unnecessary, still cool."
+    );
 
     setTimeout(() => {
       setPosition(next);
@@ -488,6 +809,35 @@ export default function LoveQuestRetroGame() {
       return;
     }
     if (!arrived || specialUsed || specialActive) return;
+    if (destination.scene === "winter") {
+      setSpecialUsed(true);
+      setSpecialActive(true);
+      setWinterSkyLit(true);
+      setMessage(
+        "NORTHERN LIGHTS ACTIVATED. Уёбки, prepare to become an unremarkable puddle. ✨"
+      );
+
+      setTimeout(() => {
+        const enemiesToDestroy: Record<string, boolean> = {};
+
+        level.forEach((tile, i) => {
+          if (tile === "уёбок") {
+            enemiesToDestroy[keyForTile(i)] = true;
+          }
+        });
+
+        setDestroyedEnemies(enemiesToDestroy);
+      }, 450);
+
+      setTimeout(() => {
+        setSpecialActive(false);
+        setMessage(
+          "Уёбки melted. Two warm cups of tea await. Let's go inside. ❤️"
+        );
+      }, 1200);
+
+      return;
+    }
 
     setSpecialActive(true);
     setSpecialUsed(true);
@@ -606,43 +956,75 @@ export default function LoveQuestRetroGame() {
     }
   }, [destination.scene]);
 
+  useEffect(() => {
+    const viewport = gameViewportRef.current;
+    if (!viewport || gamePhase === "ending") return;
+
+    const scene = viewport.firstElementChild as HTMLElement | null;
+    if (!scene) return;
+
+    const pathWidth = scene.clientWidth - 48;
+    const playerCenter =
+      24 + ((position + 0.5) / levelLength) * pathWidth;
+
+    viewport.scrollTo({
+      left: playerCenter - viewport.clientWidth / 2,
+      behavior: "smooth",
+    });
+  }, [position, destinationIndex, gamePhase]);
+
   return (
     <div className={`min-h-screen bg-gradient-to-b ${destination.sky} text-white p-4 sm:p-8 font-mono overflow-hidden`}>
       <audio ref={moonAudioRef} src="/moon.mp3" />
       <div className="max-w-6xl mx-auto">
-        <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-4xl sm:text-6xl font-black drop-shadow mt-2">Kevandra: Love Quest</h1>
-            <p className="text-slate-300 mt-3">Run the path, collect butterflies, jump over уёбок, reach the date.</p>
+        <header className="mb-4 sm:mb-6">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black drop-shadow mt-2">
+            Kevandra: Love Quest
+          </h1>
+
+          <p className="text-sm sm:text-base text-slate-300 mt-2">
+            {destination.scene === "winter"
+              ? "Collect stars, dodge уёбки, and follow the northern lights to our cabin."
+              : "Run the path, collect treasures, jump over уёбки, and reach the date."}
+          </p>
+
+          <div className="mt-4 rounded-2xl border-2 border-white/30 bg-black/40 px-3 py-2 sm:px-4 sm:py-3">
+            <div className="text-xs sm:text-sm text-slate-300">
+              CURRENT DESTINATION
+            </div>
+            <div className="text-lg sm:text-2xl font-bold break-words">
+              {destination.emoji} {destination.name}
+            </div>
           </div>
-          <div className="rounded-2xl border-2 border-white/30 bg-black/40 px-4 py-3 text-right">
-            <div className="text-sm text-slate-300">CURRENT DESTINATION</div>
-            <div className="text-2xl font-bold">{destination.emoji} {destination.name}</div>
-          </div>
-          {/* <button
-            onClick={() => setAppPage("scrapbook")}
-            className="rounded-2xl border-2 border-pink-300 bg-pink-500/20 hover:bg-pink-500/30 px-4 py-3 font-black"
+
+          <nav
+            aria-label="Other activities"
+            className="grid grid-cols-3 gap-2 mt-3"
           >
-            📖 Digital Scrapbook
-          </button> */}
-          <Link
-            to="/scrapbook"
-            className="rounded-2xl border-2 border-pink-300 bg-pink-500/20 hover:bg-pink-500/30 px-4 py-3 font-black text-center"
-          >
-            📖 Digital Scrapbook
-          </Link>
-          <Link
-            to="/order-a-kev"
-            className="rounded-2xl border-2 border-cyan-300 bg-cyan-500/20 hover:bg-cyan-500/30 px-4 py-3 font-black text-center"
-          >
-            📦 Order a Kev
-          </Link>
-          <Link
-            to="/arcade"
-            className="rounded-2xl border-2 border-purple-300 bg-purple-500/20 hover:bg-purple-500/30 px-4 py-3 font-black text-center"
-          >
-            🦇 Kevandra Arcade
-          </Link>
+            <Link
+              to="/scrapbook"
+              className="min-w-0 rounded-xl border-2 border-pink-300 bg-pink-500/20 hover:bg-pink-500/30 px-2 py-3 text-xs sm:text-base font-bold text-center"
+            >
+              <span className="block sm:inline">📖</span>{" "}
+              Scrapbook
+            </Link>
+
+            <Link
+              to="/order-a-kev"
+              className="min-w-0 rounded-xl border-2 border-cyan-300 bg-cyan-500/20 hover:bg-cyan-500/30 px-2 py-3 text-xs sm:text-base font-bold text-center"
+            >
+              <span className="block sm:inline">📦</span>{" "}
+              Order a Kev
+            </Link>
+
+            <Link
+              to="/arcade"
+              className="min-w-0 rounded-xl border-2 border-purple-300 bg-purple-500/20 hover:bg-purple-500/30 px-2 py-3 text-xs sm:text-base font-bold text-center"
+            >
+              <span className="block sm:inline">🦇</span>{" "}
+              Arcade
+            </Link>
+          </nav>
         </header>
         <section className="grid sm:grid-cols-2 gap-4 mb-6">
           {(Object.keys(players) as PlayerKey[]).map((key) => {
@@ -681,150 +1063,244 @@ export default function LoveQuestRetroGame() {
         </section>
 
         <section className="rounded-3xl border-4 border-white/70 bg-black/50 shadow-2xl p-4 sm:p-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
-            <div className="rounded-2xl bg-slate-950/80 border-2 border-white/20 p-4">
-              <div className="text-slate-400 text-sm">PLAYER</div>
-              <div className="text-3xl mt-2">{player.avatar} {player.name}</div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-5">
+            <div className="min-w-0 rounded-2xl bg-slate-950/80 border-2 border-white/20 p-2 sm:p-4">
+              <div className="text-slate-400 text-xs sm:text-sm">
+                PLAYER
+              </div>
+
+              <div className="mt-2 flex min-w-0 flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl">
+                  {player.avatar}
+                </span>
+                <span className="text-sm sm:text-xl font-bold break-words">
+                  {player.name}
+                </span>
+              </div>
             </div>
-            <div className="rounded-2xl bg-slate-950/80 border-2 border-white/20 p-4">
-              <div className="text-slate-400 text-sm">HEARTS</div>
-              <div className="text-2xl mt-2">{Array.from({ length: 5 }).map((_, i) => <span key={i}>{i < hearts ? "❤️" : "🖤"}</span>)}</div>
+
+            <div className="min-w-0 rounded-2xl bg-slate-950/80 border-2 border-white/20 p-2 sm:p-4">
+              <div className="text-slate-400 text-xs sm:text-sm">
+                HEARTS
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-0.5 text-base sm:text-xl">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <span key={i}>{i < hearts ? "❤️" : "🖤"}</span>
+                ))}
+              </div>
             </div>
-            <div className="rounded-2xl bg-slate-950/80 border-2 border-white/20 p-4">
-              <div className="text-slate-400 text-sm">{destination.scene === "moon" ? "PICNIC SUPPLIES" : "BUTTERFLIES"}</div>
-              <div className="text-3xl mt-2">{destination.scene === "moon" ? "🧺" : "🦋"} x {butterflies}</div>
+
+            <div className="min-w-0 rounded-2xl bg-slate-950/80 border-2 border-white/20 p-2 sm:p-4">
+              <div className="text-slate-400 text-xs sm:text-sm">
+                {destination.scene === "moon"
+                  ? "PICNIC SUPPLIES"
+                  : destination.scene === "winter"
+                    ? "STARS"
+                    : "BUTTERFLIES"}
+              </div>
+
+              <div className="mt-2 text-xl sm:text-3xl">
+                {destination.scene === "moon"
+                  ? "🧺"
+                  : destination.scene === "winter"
+                    ? "⭐"
+                    : "🦋"}{" "}
+                × {butterflies}
+              </div>
             </div>
-            <div className="rounded-2xl bg-slate-950/80 border-2 border-white/20 p-4">
-              <div className="text-slate-400 text-sm">PARTNER</div>
-              <div className="text-3xl mt-2">{player.partnerAvatar} {player.partner}</div>
+
+            <div className="min-w-0 rounded-2xl bg-slate-950/80 border-2 border-white/20 p-2 sm:p-4">
+              <div className="text-slate-400 text-xs sm:text-sm">
+                PARTNER
+              </div>
+
+              <div className="mt-2 flex min-w-0 flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl">
+                  {player.partnerAvatar}
+                </span>
+                <span className="text-sm sm:text-xl font-bold break-words">
+                  {player.partner}
+                </span>
+              </div>
             </div>
           </div>
 
           <div
-            className={`relative rounded-2xl overflow-hidden border-4 border-white/30 bg-gradient-to-t from-green-950 via-slate-900 to-slate-800 ${gamePhase === "ending" ? "min-h-[560px]" : "min-h-[360px]"
-              }`}
+            ref={gameViewportRef}
+            className="overflow-x-auto rounded-2xl border-4 border-white/30"
           >
-            {gamePhase !== "ending" ? (
-              <>
-                <LevelScenery scene={destination.scene} />
-
-                <div className="absolute bottom-28 left-6 right-6 grid" style={{ gridTemplateColumns: `repeat(${levelLength}, minmax(34px, 1fr))` }}>
-                  {level.map((tile, i) => {
-                    const isCollected = collected[keyForTile(i)];
-                    return (
-                      <div key={i} className="relative h-20 flex items-center justify-center">
-                        {tile === "butterfly" && !isCollected && <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.3 }} className="text-3xl">🦋</motion.div>}
-                        {tile === "picnic" && !isCollected && (
-                          <motion.div
-                            animate={{ y: [0, -8, 0], rotate: [-3, 3, -3] }}
-                            transition={{ repeat: Infinity, duration: 1.3 }}
-                            className="text-3xl"
-                          >
-                            {getPicnicItem(i)}
-                          </motion.div>
-                        )}
-                        {tile === "уёбок" && !destroyedEnemies[keyForTile(i)] && (
-                          <motion.div
-                            animate={{ rotate: [-3, 3, -3] }}
-                            transition={{ repeat: Infinity, duration: 0.35 }}
-                            className="text-4xl"
-                          >
-                            👹
-                          </motion.div>
-                        )}
-                        {tile === "finish" && <div className="text-5xl">{destination.emoji}</div>}
-                        {i === position && !isJumping && (
-                          <motion.div
-                            layoutId="player"
-                            className="absolute -bottom-1 text-5xl z-20 drop-shadow-lg"
-                          >
-                            {displayAvatar}
-                          </motion.div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {isJumping && jumpStart !== null && jumpEnd !== null && (
-                  <motion.div
-                    initial={{
-                      left: `calc(1.5rem + (${jumpStart} + 0.5) * ((100% - 3rem) / ${levelLength}))`,
-                      bottom: "7.5rem",
-                      y: 0,
-                    }}
-                    animate={{
-                      left: `calc(1.5rem + (${jumpEnd} + 0.5) * ((100% - 3rem) / ${levelLength}))`,
-                      y: [0, -95, 0],
-                    }}
-                    transition={{ duration: 0.52, ease: "easeOut" }}
-                    className="absolute text-5xl z-30 drop-shadow-lg -translate-x-1/2"
-                  >
-                    {displayAvatar}
-                  </motion.div>
-                )}
-                {specialActive && (
-                  <motion.div
-                    initial={{
-                      left: `calc(1.5rem + (${position} + 0.5) * ((100% - 3rem) / ${levelLength}))`,
-                      bottom: "8.5rem",
-                      scale: 0.6,
-                      opacity: 1,
-                    }}
-                    animate={{
-                      left: "95%",
-                      scale: [0.6, 1.4, 1],
-                      opacity: [1, 1, 0],
-                    }}
-                    transition={{ duration: 0.9, ease: "easeOut" }}
-                    className={`absolute z-40 h-14 w-24 rounded-full blur-sm ${selectedPlayer === "kevin"
-                      ? "bg-cyan-300 shadow-[0_0_35px_15px_rgba(103,232,249,0.8)]"
-                      : "bg-pink-300 shadow-[0_0_35px_15px_rgba(249,168,212,0.8)]"
-                      }`}
-                  />
-                )}
-                {gamePhase === "boss" && !bossDefeated && (
-                  <motion.div
-                    initial={{ y: -220, scale: 0.4, opacity: 0 }}
-                    animate={{ y: 0, scale: [1.8, 1.6, 1.7], opacity: 1, rotate: [-3, 3, -3] }}
-                    transition={{ duration: 0.9, repeat: Infinity, repeatType: "mirror" }}
-                    className="absolute left-1/2 top-12 -translate-x-1/2 z-50 text-8xl drop-shadow-2xl"
-                  >
-                    👹
-                    <div className="text-center text-lg mt-2 bg-black/70 border-2 border-red-400 rounded-xl px-3 py-1">
-                      BOSS УЁБОК HP: {bossHealth}
-                    </div>
-                  </motion.div>
-                )}
-              </>
-            ) : (
-              <div className="absolute inset-0 bg-gradient-to-b from-slate-700 via-slate-900 to-black flex items-center justify-center p-6">
-                <div className="w-full max-w-3xl text-center bg-slate-900/80 border-4 border-cyan-300/60 rounded-3xl p-6 flex flex-col items-center shadow-[0_0_40px_rgba(34,211,238,0.25)]">
-                  <h2 className="text-4xl font-black text-cyan-100">
-                    Finally Together ❤️
-                  </h2>
-
-                  <p className="text-lg mt-3 max-w-2xl text-slate-200">
-                    All the уёбки are defeated. The distance disappears. Our love story continues.
-                  </p>
-
-                  <img
-                    src="/us.png"
-                    alt="Kevin and Alexandra"
-                    className="mt-5 max-h-[300px] w-auto object-contain rounded-xl border-4 border-cyan-300/50 shadow-2xl"
+            <div
+              className={`relative overflow-hidden bg-gradient-to-t from-green-950 via-slate-900 to-slate-800 ${gamePhase === "ending"
+                ? "min-h-[560px] w-full"
+                : "min-h-[360px] min-w-[900px]"
+                }`}
+            >
+              {gamePhase !== "ending" ? (
+                <>
+                  <LevelScenery
+                    scene={destination.scene}
+                    stars={destination.scene === "winter" ? butterflies : 0}
+                    skyLit={winterSkyLit}
                   />
 
-                  {moonUnlocked && (
-                    <button
-                      onClick={() => reset(3)}
-                      className="mt-5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 px-6 py-3 font-black"
+                  <div className="absolute bottom-28 left-6 right-6 grid" style={{ gridTemplateColumns: `repeat(${levelLength}, minmax(34px, 1fr))` }}>
+                    {level.map((tile, i) => {
+                      const isCollected = collected[keyForTile(i)];
+                      return (
+                        <div key={i} className="relative h-20 flex items-center justify-center">
+                          {tile === "butterfly" && !isCollected && <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.3 }} className="text-3xl">🦋</motion.div>}
+                          {tile === "star" && !isCollected && (
+                            <motion.div
+                              animate={{
+                                y: [0, -6, 0],
+                                scale: [1, 1.15, 1],
+                              }}
+                              transition={{
+                                repeat: Infinity,
+                                duration: 2,
+                              }}
+                              className="text-3xl"
+                              style={{
+                                filter: "drop-shadow(0 0 8px rgba(253,224,71,0.8))",
+                              }}
+                            >
+                              ⭐
+                            </motion.div>
+                          )}
+                          {tile === "picnic" && !isCollected && (
+                            <motion.div
+                              animate={{ y: [0, -8, 0], rotate: [-3, 3, -3] }}
+                              transition={{ repeat: Infinity, duration: 1.3 }}
+                              className="text-3xl"
+                            >
+                              {getPicnicItem(i)}
+                            </motion.div>
+                          )}
+                          {tile === "уёбок" && !destroyedEnemies[keyForTile(i)] && (
+                            <motion.div
+                              animate={{ rotate: [-3, 3, -3] }}
+                              transition={{ repeat: Infinity, duration: 0.35 }}
+                              className="text-4xl"
+                            >
+                              {destination.scene === "winter" ? (
+                                <div
+                                  className="relative flex flex-col items-center"
+                                  aria-label="Зимний уёбок"
+                                >
+                                  <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-300 bg-slate-100">
+                                    <span className="text-2xl leading-none">👹</span>
+                                  </div>
+
+                                  <div className="-mt-1 flex h-9 w-10 flex-col items-center justify-center gap-1 rounded-full border-2 border-slate-300 bg-white">
+                                    <span className="h-1 w-1 rounded-full bg-slate-700" />
+                                    <span className="h-1 w-1 rounded-full bg-slate-700" />
+                                  </div>
+
+                                  <div className="absolute top-7 z-20 h-2 w-9 rounded-sm bg-red-600" />
+                                  <div className="absolute left-1 top-8 z-20 h-4 w-2 bg-red-600" />
+                                </div>
+                              ) : (
+                                "👹"
+                              )}
+                            </motion.div>
+                          )}
+                          {tile === "finish" && destination.scene !== "winter" && (
+                            <div className="text-5xl">{destination.emoji}</div>
+                          )}
+                          {i === position && !isJumping && (
+                            <motion.div
+                              layoutId="player"
+                              className="absolute -bottom-1 text-5xl z-20 drop-shadow-lg"
+                            >
+                              {displayAvatar}
+                            </motion.div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {isJumping && jumpStart !== null && jumpEnd !== null && (
+                    <motion.div
+                      initial={{
+                        left: `calc(1.5rem + (${jumpStart} + 0.5) * ((100% - 3rem) / ${levelLength}))`,
+                        bottom: "7.5rem",
+                        y: 0,
+                      }}
+                      animate={{
+                        left: `calc(1.5rem + (${jumpEnd} + 0.5) * ((100% - 3rem) / ${levelLength}))`,
+                        y: [0, -95, 0],
+                      }}
+                      transition={{ duration: 0.52, ease: "easeOut" }}
+                      className="absolute text-5xl z-30 drop-shadow-lg -translate-x-1/2"
                     >
-                      ✨ Secret Level: Moon Picnic 🌙
-                    </button>
+                      {displayAvatar}
+                    </motion.div>
                   )}
+                  {specialActive && (
+                    <motion.div
+                      initial={{
+                        left: `calc(1.5rem + (${position} + 0.5) * ((100% - 3rem) / ${levelLength}))`,
+                        bottom: "8.5rem",
+                        scale: 0.6,
+                        opacity: 1,
+                      }}
+                      animate={{
+                        left: "95%",
+                        scale: [0.6, 1.4, 1],
+                        opacity: [1, 1, 0],
+                      }}
+                      transition={{ duration: 0.9, ease: "easeOut" }}
+                      className={`absolute z-40 h-14 w-24 rounded-full blur-sm ${selectedPlayer === "kevin"
+                        ? "bg-cyan-300 shadow-[0_0_35px_15px_rgba(103,232,249,0.8)]"
+                        : "bg-pink-300 shadow-[0_0_35px_15px_rgba(249,168,212,0.8)]"
+                        }`}
+                    />
+                  )}
+                  {gamePhase === "boss" && !bossDefeated && (
+                    <motion.div
+                      initial={{ y: -220, scale: 0.4, opacity: 0 }}
+                      animate={{ y: 0, scale: [1.8, 1.6, 1.7], opacity: 1, rotate: [-3, 3, -3] }}
+                      transition={{ duration: 0.9, repeat: Infinity, repeatType: "mirror" }}
+                      className="absolute left-1/2 top-12 -translate-x-1/2 z-50 text-8xl drop-shadow-2xl"
+                    >
+                      👹
+                      <div className="text-center text-lg mt-2 bg-black/70 border-2 border-red-400 rounded-xl px-3 py-1">
+                        BOSS УЁБОК HP: {bossHealth}
+                      </div>
+                    </motion.div>
+                  )}
+                </>
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-b from-slate-700 via-slate-900 to-black flex items-center justify-center p-6">
+                  <div className="w-full max-w-3xl text-center bg-slate-900/80 border-4 border-cyan-300/60 rounded-3xl p-6 flex flex-col items-center shadow-[0_0_40px_rgba(34,211,238,0.25)]">
+                    <h2 className="text-4xl font-black text-cyan-100">
+                      Finally Together ❤️
+                    </h2>
+
+                    <p className="text-lg mt-3 max-w-2xl text-slate-200">
+                      All the уёбки are defeated. The distance disappears. Our love story continues.
+                    </p>
+
+                    <img
+                      src="/us.png"
+                      alt="Kevin and Alexandra"
+                      className="mt-5 max-h-[300px] w-auto object-contain rounded-xl border-4 border-cyan-300/50 shadow-2xl"
+                    />
+
+                    {moonUnlocked && (
+                      <button
+                        onClick={() => reset(3)}
+                        className="mt-5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 px-6 py-3 font-black"
+                      >
+                        ✨ Secret Level: Moon Picnic 🌙
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           <div className="mt-5 rounded-2xl bg-black border-2 border-white/40 p-4 min-h-24">
@@ -832,12 +1308,12 @@ export default function LoveQuestRetroGame() {
             <p className="text-lg sm:text-xl leading-relaxed">{message}</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5">
-            <button onClick={() => move(-1)} className="rounded-2xl bg-slate-700 hover:bg-slate-600 active:scale-95 transition p-4 font-black">← BACK</button>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 mt-5">
+            <button onClick={() => move(-1)} className="rounded-2xl bg-slate-700 hover:bg-slate-600 active:scale-95 transition min-w-0 min-h-[56px] px-2 py-3 sm:p-4 text-xs sm:text-base font-black touch-manipulation select-none">← BACK</button>
             <button
               onClick={arrived || gamePhase === "boss" ? useSpecial : () => move(1)}
               disabled={arrived && specialUsed}
-              className={`rounded-2xl active:scale-95 transition p-4 font-black ${arrived
+              className={`rounded-2xl active:scale-95 transition min-w-0 min-h-[56px] px-2 py-3 sm:p-4 text-xs sm:text-base font-black touch-manipulation select-none ${arrived
                 ? selectedPlayer === "kevin"
                   ? "bg-cyan-400 hover:bg-cyan-300 text-slate-950"
                   : "bg-pink-400 hover:bg-pink-300 text-slate-950"
@@ -847,35 +1323,55 @@ export default function LoveQuestRetroGame() {
               {gamePhase === "boss"
                 ? `USE ${player.special.toUpperCase()} ✨`
                 : arrived
-                  ? specialUsed
-                    ? "SPECIAL USED"
-                    : `USE ${player.special.toUpperCase()} ✨`
+                  ? destination.scene === "winter"
+                    ? specialUsed
+                      ? "SKY LIT ✨"
+                      : "LIGHT UP THE SKY ✨"
+                    : specialUsed
+                      ? "SPECIAL USED"
+                      : `USE ${player.special.toUpperCase()} ✨`
                   : "FORWARD →"}
             </button>
-            <button onClick={jump} className="rounded-2xl bg-cyan-400 text-slate-950 hover:bg-cyan-300 active:scale-95 transition p-4 font-black">JUMP ↑</button>
-            <button onClick={() => reset()} className="rounded-2xl bg-slate-700 hover:bg-slate-600 active:scale-95 transition p-4 font-black flex items-center justify-center gap-2"><RotateCcw size={18} /> RESET</button>
-            <button onClick={nextDestination} className="rounded-2xl bg-yellow-500 text-slate-950 hover:bg-yellow-400 active:scale-95 transition p-4 font-black">NEXT DATE</button>
+            <button onClick={jump} className="rounded-2xl bg-cyan-400 text-slate-950 hover:bg-cyan-300 active:scale-95 transition min-w-0 min-h-[56px] px-2 py-3 sm:p-4 text-xs sm:text-base font-black touch-manipulation select-none">JUMP ↑</button>
+            <button onClick={() => reset()} className="rounded-2xl bg-slate-700 hover:bg-slate-600 active:scale-95 transition min-w-0 min-h-[56px] px-2 py-3 sm:p-4 text-xs sm:text-base font-black touch-manipulation select-none flex items-center justify-center gap-2"><RotateCcw size={18} /> RESET</button>
+            <button onClick={nextDestination} className="rounded-2xl bg-yellow-500 text-slate-950 hover:bg-yellow-400 active:scale-95 transition min-w-0 min-h-[56px] px-2 py-3 sm:p-4 text-xs sm:text-base font-black touch-manipulation select-none">NEXT DATE</button>
           </div>
 
           <div className="mt-4 text-slate-300 text-sm">
-            Controls: arrows / A-D to move. Space, W, or Up Arrow to jump. Press R to restart. Jump skips the next tile, so use it before уёбки.
+            <p>
+              Use Back and Forward to move. Jump skips the next tile—use it
+              before уёбки. You can scroll the scenery sideways to look ahead.
+            </p>
+            <p className="hidden sm:block mt-2">
+              Keyboard: arrows / A-D to move. Space, W, or Up Arrow to jump.
+              R to restart. X to use your special after arriving.
+            </p>
           </div>
         </section>
 
         <section className="mt-6 grid sm:grid-cols-3 gap-4">
-          {destinations.filter((d) => d.scene !== "moon").map((d, i) => (
-            <button key={d.name} onClick={() => reset(i)} className={`rounded-2xl border-2 p-4 text-left transition ${i === destinationIndex ? "border-pink-300 bg-pink-500/20" : "border-white/20 bg-black/30 hover:bg-white/10"}`}>
-              <div className="flex items-center gap-2 text-xl font-bold"><MapPin size={18} /> {d.emoji} {d.name}</div>
-              <p className="text-slate-300 text-sm mt-2">{d.subtitle}</p>
-            </button>
-          ))}
+          {destinations
+            .map((d, i) => ({ d, i }))
+            .filter(({ d }) => d.scene !== "moon")
+            .map(({ d, i }) => (
+              <button key={d.name} onClick={() => reset(i)} className={`rounded-2xl border-2 p-4 text-left transition ${i === destinationIndex ? "border-pink-300 bg-pink-500/20" : "border-white/20 bg-black/30 hover:bg-white/10"}`}>
+                <div className="flex items-center gap-2 text-xl font-bold"><MapPin size={18} /> {d.emoji} {d.name}</div>
+                <p className="text-slate-300 text-sm mt-2">{d.subtitle}</p>
+              </button>
+            ))}
         </section>
 
         {arrived && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-3xl bg-pink-500/20 border-4 border-pink-300 p-6 text-center">
             <Trophy className="mx-auto text-yellow-300" size={42} />
             <h2 className="text-3xl font-black mt-3">Quest Complete</h2>
-            <p className="text-xl mt-2">{player.name} reached {destination.name} with {butterflies} butterflies.</p>
+            <p className="text-xl mt-2">
+              {destination.scene === "winter"
+                ? `${player.name} reached the cabin with ${butterflies} stars. Tea and ${player.partner}'s hugs await.`
+                : destination.scene === "moon"
+                  ? `${player.name} gathered ${butterflies} picnic supplies.`
+                  : `${player.name} reached ${destination.name} with ${butterflies} butterflies.`}
+            </p>
             <p className="text-slate-200 mt-2">Achievement unlocked: {player.partner} smiles at the screen. Probably. Hopefully. Very important lore.</p>
             <button onClick={nextDestination} className="mt-5 rounded-2xl bg-white text-slate-950 px-6 py-3 font-black">Continue Story</button>
           </motion.div>
