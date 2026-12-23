@@ -589,7 +589,7 @@ function LevelScenery({
 
 export default function LoveQuestRetroGame() {
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerKey>("kevin");
-  const [destinationIndex, setDestinationIndex] = useState(0);
+  const [destinationIndex, setDestinationIndex] = useState(4);//temporarily making winter wonderland first level
   const [position, setPosition] = useState(0);
   const [butterflies, setButterflies] = useState(0);
   const [hearts, setHearts] = useState(5);
