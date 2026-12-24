@@ -1303,11 +1303,17 @@ export default function LoveQuestRetroGame() {
             </div>
           </div>
 
-          <div className="mt-5 rounded-2xl bg-black border-2 border-white/40 p-4 min-h-24">
-            <div className="text-green-300 text-sm mb-2">SYSTEM MESSAGE</div>
-            <p className="text-lg sm:text-xl leading-relaxed">{message}</p>
-          </div>
+          <div className="mt-5 rounded-2xl bg-black border-2 border-white/40 p-4 h-44 sm:h-auto sm:min-h-24 flex flex-col">
+            <div className="shrink-0 text-green-300 text-sm mb-2">
+              SYSTEM MESSAGE
+            </div>
 
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <p className="text-lg sm:text-xl leading-relaxed break-words">
+                {message}
+              </p>
+            </div>
+          </div>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 mt-5">
             <button onClick={() => move(-1)} className="rounded-2xl bg-slate-700 hover:bg-slate-600 active:scale-95 transition min-w-0 min-h-[56px] px-2 py-3 sm:p-4 text-xs sm:text-base font-black touch-manipulation select-none">← BACK</button>
             <button
